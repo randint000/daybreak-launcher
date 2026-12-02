@@ -1,10 +1,10 @@
 # Daybreak
 
-Daybreak is a native Windows game launcher with **Chess**, **Checkers**, and **Golf**. Play against the computer, share a computer with a friend, or connect two computers over LAN. You can also add other Windows games to the library by executable path.
+Daybreak is a native Windows game launcher with **Chess**, **Checkers**, and **Super Video Golf**. Play against the computer, share a computer with a friend, or connect computers over LAN. You can also add installed Windows games by executable path.
 
 Download **Daybreak-Offline-win-x64.zip** for 64-bit Windows and extract it to play with both chess engines offline. Keep the `engines` folder beside `Daybreak.exe`. The standalone `Daybreak.exe` is also available and downloads a missing engine on first use. [Latest release](../../releases/latest)
 
-![Daybreak game library with Chess selected](docs/library.jpg)
+![Daybreak game library with Super Video Golf selected](docs/library.jpg)
 
 ## Chess
 
@@ -38,27 +38,23 @@ To play alone, choose **Easy**, **Normal**, or **Hard**, then select **Play comp
 
 ![Daybreak Checkers in a match against the computer](docs/checkers.png)
 
-## Golf
+## Super Video Golf
 
-Play **Pine Bend**, **Saltwater Carry**, and **Ridge Loop**. Choose **Vs computer**, **New local**, or a LAN option. The lower total over three holes wins.
+Select **Super Video Golf → Play**. On first play, Daybreak downloads fallahn’s free Windows 1.9.1 release directly from its official GitHub page. After setup, Daybreak launches the local copy. Use the game's own menus for CPU opponents, hot-seat play, and LAN. [Official Windows release](https://github.com/fallahn/crogine/releases/tag/golf-v1.9.1) · [Creator’s release announcement](https://fallahn.itch.io/super-video-golf/devlog/436438/super-video-golf-is-coming-to-steam)
 
-1. Select one of ten clubs with **↑/↓** or **W/S**. Aim with **←/→** or **A/D**. You can also click the course to aim. The gold arrow shows the current club's full-power reach.
-2. Press **Enter** to lock your aim and start the moving power meter. Press **Enter** again to swing. The meter is blue until the brief orange full-power window.
-3. Account for the wind arrow and the ball's lie. Rough and sand reduce range, and putts travel farther on the green. Landing in water or out of bounds adds a penalty stroke and returns the ball to its previous position.
-
-![Golf at Pine Bend with the full-power aim arrow](docs/golf.png)
+Super Video Golf is made by **fallahn**. Its code uses the zlib license. The original installation keeps `assets/license.md` and all upstream credits. Most artwork and audio use CC BY-NC-SA 4.0, with exceptions marked by their own notices. Daybreak distributes the launcher integration and fetches the game from the creator. [Game credits and code license](https://fallahn.itch.io/super-video-golf) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 ## Add installed games
 
 Select **+ Add game** in the library, then **Browse** to an `.exe` or paste its full path. Optionally enter a display name. Select the new entry and click **Play**. **Remove shortcut** removes the library entry and keeps the installed game files.
 
-## Play over LAN
+## Chess and Checkers over LAN
 
 1. Connect both computers to the same local network and open the same game in Daybreak.
-2. In Chess, choose **New game → Host LAN**, configure the variant and clock, and select **Host game**. In Checkers or Golf, choose **Host LAN**. Select **Start hosting** and share the host IPv4 address, port, and six-digit code.
+2. In Chess, choose **New game → Host LAN**, configure the variant and clock, and select **Host game**. In Checkers, choose **Host LAN**. Select **Start hosting** and share the host IPv4 address, port, and six-digit code.
 3. On the other computer, choose **Join LAN**, enter those details, and connect. The host plays White in Chess and Red in Checkers.
 
-The default ports are **46828** for Chess, **46829** for Checkers, and **46830** for Golf. If Windows Firewall prompts on the host, allow Daybreak on the private network you are using.
+The default ports are **46828** for Chess and **46829** for Checkers. If Windows Firewall prompts on the host, allow Daybreak on the private network you are using.
 
 ### Settings
 

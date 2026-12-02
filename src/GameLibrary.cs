@@ -9,7 +9,7 @@ using Daybreak.Golf;
 namespace Daybreak;
 
 internal sealed record GameEntry(string Title, string Category, string Description, ImageSource Artwork,
-    Func<Window>? OpenWindow, ExternalGame? External = null);
+    Func<Window>? OpenWindow, ExternalGame? External = null, Func<Window, string?>? PrepareExecutable = null);
 
 internal static class GameLibrary
 {
@@ -21,12 +21,28 @@ internal static class GameLibrary
             PieceArt.For(Kind.Knight, Side.White), () => new ChessWindow()),
         new("Checkers", "Local · LAN · Computer", "Jump, capture, and crown your pieces against a friend or the computer.",
             CheckerArt.For(Checker.RedKing), () => new CheckersWindow()),
-        new("Golf", "Local · LAN · Computer", "Play three holes with ten clubs, changing wind, and a timing-based swing.",
-            GolfBoard.Emblem, () => new GolfWindow())
+        new("Super Video Golf", "Local · LAN · Computer", "Play retro 3D golf by fallahn. The free Windows edition downloads directly from the creator on first play.",
+            DrawGolfArtwork(), null, PrepareExecutable: SuperVideoGolf.Prepare)
     ];
 
     public static GameEntry ForExternal(ExternalGame game) => new(game.Title, "Installed game",
         game.Path, ExternalArtwork, null, game);
+
+    private static ImageSource DrawGolfArtwork()
+    {
+        var drawing = new DrawingGroup();
+        using (DrawingContext dc = drawing.Open())
+        {
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, 64, 64));
+            dc.DrawEllipse(Brushes.DarkSeaGreen, new Pen(Brushes.Honeydew, 1), new Point(32, 43), 25, 12);
+            dc.DrawEllipse(Brushes.Ivory, null, new Point(20, 46), 3.5, 3.5);
+            dc.DrawLine(new Pen(Brushes.Ivory, 2), new Point(35, 43), new Point(35, 11));
+            dc.DrawGeometry(Brushes.PeachPuff, null, Geometry.Parse("M35,11 L55,18 L35,26 Z"));
+        }
+        var artwork = new DrawingImage(drawing);
+        artwork.Freeze();
+        return artwork;
+    }
 
     private static ImageSource DrawExternalArtwork()
     {

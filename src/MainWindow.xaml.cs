@@ -64,7 +64,13 @@ public partial class MainWindow : Window
             return;
         if (game.External is { } external)
         {
-            LaunchExternal(external);
+            LaunchExecutable(external.Title, external.Path);
+            return;
+        }
+        if (game.PrepareExecutable is { } prepare)
+        {
+            if (prepare(this) is { } path)
+                LaunchExecutable(game.Title, path);
             return;
         }
 
@@ -93,12 +99,12 @@ public partial class MainWindow : Window
             Hide();
     }
 
-    private async void LaunchExternal(ExternalGame external)
+    private async void LaunchExecutable(string title, string executable)
     {
         bool hidden = false;
         try
         {
-            string path = ExternalGames.FindExecutable(external.Path);
+            string path = ExternalGames.FindExecutable(executable);
             using Process? process = Process.Start(new ProcessStartInfo(path)
                 { WorkingDirectory = Path.GetDirectoryName(path)!, UseShellExecute = true });
             ShowLaunchStatus("");
@@ -111,7 +117,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException)
         {
-            ShowLaunchStatus($"Could not launch {external.Title}. {ex.Message}");
+            ShowLaunchStatus($"Could not launch {title}. {ex.Message}");
         }
         finally
         {

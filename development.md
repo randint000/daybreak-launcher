@@ -36,11 +36,10 @@ Shared button, panel, and field styles are in `src/Theme.xaml`. Both windows use
 - The games use `src/Lan/LanLobby.xaml` to host or join. `LanPeer.cs` pairs using the game name, protocol version, and six-digit code. Messages are bounded UTF-8 JSON frames over TCP. An idle heartbeat detects a lost connection even when neither player makes a move. Chess uses port 46828 and Checkers uses 46829 by default.
 - Guests send moves as requests. The host checks the sequence, turn, and legal moves, then sends the committed move back. For timed chess it also sends both clock values and the result. The guest runs a display countdown and accepts timeouts from the host. Closing an active game disposes its socket.
 
-## Golf
+## Super Video Golf
 
-- `GolfCourse.cs` defines three holes, ten clubs, and the course region geometry. `GolfRound.cs` owns lie and wind effects, aiming, rebounds from hazards, turn order, scoring, and computer shot selection.
-- `GolfBoard.cs` draws the same terrain geometry the rules use. `GolfWindow.xaml.cs` handles aiming, the moving power meter, swing and flight animation, and local, computer, and LAN play.
-- Golf uses port 46830. Both peers share a seed for the wind. The host accepts and sequences club, heading, and power values. Both peers apply the same shot to their round and animate it locally.
+- `src/Golf/SuperVideoGolf.cs` pins fallahn’s **free Windows 1.9.1** ZIP by URL, size, and SHA-256. It extracts to a temporary location, then moves the complete original release under `%LOCALAPPDATA%\Daybreak\Games\SuperVideoGolf`. The launcher runs `golf.exe` from its own game directory.
+- Keep the official URL, the original credits and license files, and the hash together when updating the integration. Daybreak package builds download golf on demand from the author. Gameplay and networking use the original Super Video Golf executable. [Author’s release](https://github.com/fallahn/crogine/releases/tag/golf-v1.9.1)
 
 ## Verify
 
@@ -50,6 +49,6 @@ Run the rules regression checks.
 dotnet run --project .\checks\Daybreak.Checks.csproj -c Release
 ```
 
-The checks cover standard move trees, Chess960 castling, Crazyhouse drops, checkers AI and capture chains, golf terrain and complete rounds, clocks, and LAN pairing and framing. Add `-- --engines` to test the real engines, including a forced mate using full-strength Stockfish and move history. [Stockfish Chess960 reference suite](https://github.com/official-stockfish/Stockfish/blob/sf_19/tests/perft.sh)
+The checks cover standard move trees, Chess960 castling, Crazyhouse drops, checkers AI and capture chains, clocks, and LAN pairing and framing. Add `-- --engines` to test the real engines, including a forced mate using full-strength Stockfish and move history. [Stockfish Chess960 reference suite](https://github.com/official-stockfish/Stockfish/blob/sf_19/tests/perft.sh)
 
-Before packaging a build, launch all games from the library and verify an executable shortcut using a known local test program. Check chess promotion, victory feedback, clocks, and a computer move. Check Checkers AI and Golf aim, power, swing, and scoring. Verify LAN host, guest, and disconnect flows using two app instances or PCs. Loopback testing uses `127.0.0.1`. Inspect the default and minimum window sizes and verify the Start shortcut after replacing the executable.
+Before packaging a build, launch all games from the library and verify an executable shortcut using a known local test program. Check chess promotion, victory feedback, clocks, a computer move, and Checkers AI. Check that Super Video Golf installs with the upstream license and launches in Windows. Verify Daybreak LAN host, guest, and disconnect flows using two app instances or PCs. Loopback testing uses `127.0.0.1`. Inspect the default and minimum window sizes and verify the Start shortcut after replacing the executable.
