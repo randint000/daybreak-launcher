@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Daybreak.Chess;
+
+static void Expect(bool condition, string description)
+{
+    if (!condition)
+        throw new InvalidOperationException(description);
+}
+
+static int Square(string name) => (name[1] - '1') * 8 + name[0] - 'a';
+
+static void Play(Match match, params string[] sequence)
+{
+    foreach (string notation in sequence)
+    {
+        Move move = match.Legal.Single(m => m.Drop == Kind.None && m.From == Square(notation[..2]) &&
+            m.To == Square(notation[2..4]) &&
+            (notation.Length == 4 ? m.Promotion == Kind.None : Position.PieceLetter(m.Promotion) == notation[4]));
+        Expect(match.Play(move), $"Could not play {notation}.");
+    }
+}
+
+static long Perft(Position position, int depth) => depth == 0
+    ? 1
+    : position.LegalMoves().Sum(move => Perft(position.After(move), depth - 1));
+
+Position start = Position.Start(Variant.Standard);
+Expect(Perft(start, 4) == 197281, "Starting position legal move count through depth four.");
+
+var mate = new Match(Variant.Standard);
+Play(mate, "f2f3", "e7e5", "g2g4", "d8h4");
+Expect(mate.Result is { Winner: Side.Black, Reason: "Checkmate" } && mate.Notation[^1] == "Qh4#", "Fool's mate.");
+Expect(!mate.Play(new Move(Square("a2"), Square("a3"))), "A finished game rejects further moves.");
+
+var standardCastle = new Match(Variant.Standard);
+Play(standardCastle, "g1f3", "g8f6", "e2e3", "e7e6", "f1e2", "f8e7", "e1g1");
+Expect(standardCastle.Position[Square("g1")].Kind == Kind.King &&
+       standardCastle.Position[Square("f1")].Kind == Kind.Rook &&
+       standardCastle.Notation[^1] == "O-O", "Standard castling.");
+
+var enPassant = new Match(Variant.Standard);
+Play(enPassant, "e2e4", "a7a6", "e4e5", "d7d5", "e5d6");
+Expect(enPassant.Position[Square("d5")].IsEmpty && enPassant.Notation[^1] == "exd6", "En passant capture.");
+
+var repetition = new Match(Variant.Standard);
+Play(repetition, "g1f3", "g8f6", "f3g1", "f6g8", "g1f3", "g8f6", "f3g1", "f6g8");
+Expect(repetition.Result is { Winner: null, Reason: "Threefold repetition" }, "Threefold repetition.");
+
+var stalemate = new Match(Variant.Standard);
+Play(stalemate, "e2e3", "a7a5", "d1h5", "a8a6", "h5a5", "h7h5", "a5c7", "a6h6", "h2h4", "f7f6", "c7d7",
+    "e8f7", "d7b7", "d8d3", "b7b8", "d3h7", "b8c8", "f7g6", "c8e6");
+Expect(stalemate.Result is { Winner: null, Reason: "Stalemate" }, "Stalemate.");
+
+var patterns = new HashSet<string>();
+int swaps = 0;
+for (int number = 0; number < 960; number++)
+{
+    Position random = Position.Start(Variant.Chess960, number);
+    Kind[] back = Enumerable.Range(0, 8).Select(file => random[file].Kind).ToArray();
+    Expect(patterns.Add(new string(back.Select(Position.PieceLetter).ToArray())), $"Duplicate Chess960 start {number}.");
+    int[] bishops = Enumerable.Range(0, 8).Where(file => back[file] == Kind.Bishop).ToArray();
+    int king = Array.IndexOf(back, Kind.King);
+    Expect(bishops[0] % 2 != bishops[1] % 2 && Array.IndexOf(back, Kind.Rook) < king &&
+           king < Array.LastIndexOf(back, Kind.Rook), $"Invalid Chess960 arrangement {number}.");
+    Expect(Enumerable.Range(0, 8).All(file => random[file].Kind == random[file + 56].Kind), "Chess960 sides mirror.");
+    foreach (Move castle in random.LegalMoves().Where(m => m.IsCastle && m.To == m.CastleRook))
+    {
+        Position castled = random.After(castle);
+        int rookDestination = castle.To % 8 == 6 ? 5 : 3;
+        Expect(castled[castle.To].Kind == Kind.King && castled[rookDestination].Kind == Kind.Rook,
+            "Overlapping Chess960 castle correctly relocates both pieces.");
+        swaps++;
+    }
+}
+Expect(swaps > 0 && Enumerable.Range(0, 8).All(i => start[i] == Position.Start(Variant.Chess960, 518)[i]),
+    "Chess960 standard position number and castling coverage.");
+
+int kingStaysNumber = Enumerable.Range(0, 960).First(number =>
+{
+    Position position = Position.Start(Variant.Chess960, number);
+    return position[Square("g1")].Kind == Kind.King && position[Square("h1")].Kind == Kind.Rook &&
+           position[Square("f1")].Kind == Kind.Bishop;
+});
+var kingStays = new Match(Variant.Chess960, startNumber: kingStaysNumber);
+Play(kingStays, "e2e3", "a7a6", "f1e2", "a6a5", "g1g1");
+Expect(kingStays.Position[Square("g1")].Kind == Kind.King && kingStays.Position[Square("f1")].Kind == Kind.Rook,
+    "Chess960 castling works when only the rook changes squares.");
+
+int rookStaysNumber = Enumerable.Range(0, 960).First(number =>
+{
+    Position position = Position.Start(Variant.Chess960, number);
+    return position[Square("e1")].Kind == Kind.King && position[Square("d1")].Kind == Kind.Rook &&
+           position[Square("c1")].Kind == Kind.Bishop;
+});
+var rookStays = new Match(Variant.Chess960, startNumber: rookStaysNumber);
+Play(rookStays, "d2d3", "a7a6", "c1d2", "a6a5", "e1c1");
+Expect(rookStays.Position[Square("c1")].Kind == Kind.King && rookStays.Position[Square("d1")].Kind == Kind.Rook,
+    "Chess960 castling works when only the king changes squares.");
+
+var house = new Match(Variant.Crazyhouse);
+Play(house, "e2e4", "d7d5", "e4d5", "g8f6");
+Expect(house.Position.PocketCount(Side.White, Kind.Pawn) == 1, "Captured piece joins the Crazyhouse reserve.");
+Expect(house.Legal.Where(m => m.Drop == Kind.Pawn).All(m => m.To / 8 is > 0 and < 7 && house.Position[m.To].IsEmpty),
+    "Pawn drops stay off the back ranks and occupied squares.");
+Move drop = house.Legal.Single(m => m.Drop == Kind.Pawn && m.To == Square("e4"));
+Expect(house.Play(drop) && house.Position[Square("e4")] == new Piece(Kind.Pawn, Side.White) &&
+       house.Position.PocketCount(Side.White, Kind.Pawn) == 0 && house.Position.Turn == Side.Black,
+    "A drop uses the reserve and ends the turn.");
+
+var promoted = new Match(Variant.Crazyhouse);
+Play(promoted, "a2a4", "b7b5", "a4b5", "h7h5", "b5b6", "h5h4", "b6b7", "h4h3", "b7a8N", "c8b7", "g1f3", "b7a8");
+Expect(promoted.Position.PocketCount(Side.Black, Kind.Pawn) == 1 &&
+       promoted.Position.PocketCount(Side.Black, Kind.Knight) == 0 && promoted.Notation[8] == "bxa8=N",
+    "Captured promotion reverts to a pawn.");
+
+var time = new FakeTime();
+var timed = new Match(Variant.Standard, new TimeControl(1, 2), time);
+time.Advance(4);
+Play(timed, "e2e4");
+Expect(timed.Remaining(Side.White).TotalSeconds == 58 && timed.Remaining(Side.Black).TotalSeconds == 60,
+    "White's move debits elapsed time and credits only White's increment.");
+time.Advance(6);
+timed.UpdateClock();
+Expect(timed.Remaining(Side.Black).TotalSeconds == 54 && timed.Remaining(Side.White).TotalSeconds == 58,
+    "Clock switches immediately to Black.");
+timed.TogglePause();
+time.Advance(40);
+timed.UpdateClock();
+Expect(timed.Remaining(Side.Black).TotalSeconds == 54 && !timed.CanPlay, "Paused game freezes time and input.");
+timed.TogglePause();
+time.Advance(54);
+Expect(!timed.Play(timed.Legal[0]) && timed.Result is { Winner: Side.White, Reason: "Black ran out of time" },
+    "Timeout wins the race against a move submitted after the clock reaches zero.");
+
+Console.WriteLine("Passed standard moves, castling, endings, all 960 starting positions, Crazyhouse drops and promotions, and timed turns.");
+
+file sealed class FakeTime : TimeProvider
+{
+    private long ticks;
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+    public override long GetTimestamp() => ticks;
+    public void Advance(int seconds) => ticks += TimeSpan.FromSeconds(seconds).Ticks;
+}

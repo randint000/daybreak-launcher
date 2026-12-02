@@ -1,0 +1,256 @@
+<Window x:Class="Daybreak.Chess.ChessWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:Daybreak"
+        xmlns:chess="clr-namespace:Daybreak.Chess"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Daybreak Chess" Icon="/Daybreak;component/Assets/Daybreak.ico"
+        Width="1080" Height="786" MinWidth="742" MinHeight="570"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" UseLayoutRounding="True"
+        Background="#141714" Foreground="{StaticResource BodyText}" FontFamily="Segoe UI"
+        PreviewKeyDown="OnWindowKey">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="8" />
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <SolidColorBrush x:Key="ChessMuted" Color="#B4BDB0" />
+        <SolidColorBrush x:Key="ChessAccent" Color="#C1DC9F" />
+        <Style x:Key="ChessPrimary" TargetType="Button" BasedOn="{StaticResource Action}">
+            <Setter Property="Background" Value="#C1DC9F" />
+            <Setter Property="Foreground" Value="#222C1F" />
+            <Setter Property="BorderBrush" Value="#DBEBC6" />
+        </Style>
+        <Style x:Key="BoardCell" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                            <Border x:Name="FocusFrame" BorderThickness="3" IsHitTestVisible="False" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="FocusFrame" Property="BorderBrush" Value="#FEF0BA" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FormLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource ChessMuted}" />
+            <Setter Property="Margin" Value="0,0,0,7" />
+        </Style>
+    </Window.Resources>
+
+    <Border Background="#141714" BorderBrush="#323830" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Background="#1A1D19" BorderThickness="0,0,0,1" BorderBrush="#30372F">
+                <DockPanel Margin="20,0,13,0">
+                    <app:WindowControls DockPanel.Dock="Right" VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right" Content="Board settings" Style="{StaticResource Action}"
+                            VerticalAlignment="Center" Margin="0,0,11,0" MinHeight="32"
+                            Click="OpenBoardSettings" shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image x:Name="ChessEmblem" Width="29" Height="29" />
+                        <TextBlock Text="Chess" FontSize="18" FontWeight="Bold" Margin="8,0,12,0"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Daybreak" FontSize="13" Foreground="{StaticResource ChessMuted}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Grid x:Name="Workspace" Grid.Row="1" Margin="20,15,20,18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="17" />
+                    <ColumnDefinition Width="302" />
+                </Grid.ColumnDefinitions>
+
+                <Viewbox Stretch="Uniform" StretchDirection="Both">
+                    <Grid Width="640" Height="752">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="48" />
+                            <RowDefinition Height="8" />
+                            <RowDefinition Height="640" />
+                            <RowDefinition Height="8" />
+                            <RowDefinition Height="48" />
+                        </Grid.RowDefinitions>
+                        <chess:ChessPlayer x:Name="TopPlayer" />
+                        <UniformGrid x:Name="Board" Grid.Row="2" Rows="8" Columns="8" KeyboardNavigation.TabNavigation="Once"
+                                     AutomationProperties.Name="Chessboard"
+                                     PreviewMouseLeftButtonDown="BeginBoardDrag"
+                                     PreviewMouseLeftButtonUp="EndBoardDrag" />
+                        <chess:ChessPlayer x:Name="BottomPlayer" Grid.Row="4" />
+                    </Grid>
+                </Viewbox>
+
+                <Border Grid.Column="2" Background="#1D211D" BorderBrush="#343B32" BorderThickness="1"
+                        CornerRadius="10" Padding="16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Margin="0,0,0,15">
+                            <TextBlock x:Name="ModeLabel" FontSize="26" FontWeight="Bold" />
+                            <TextBlock x:Name="TimeControlLabel" Foreground="{StaticResource ChessMuted}" FontSize="13"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+                        <Border Grid.Row="1" Background="#263226" BorderBrush="#425340" BorderThickness="1"
+                                CornerRadius="7" Padding="11,8" Margin="0,0,0,17">
+                            <StackPanel>
+                                <TextBlock x:Name="StatusLabel" FontSize="15" FontWeight="Bold"
+                                           Foreground="{StaticResource ChessAccent}" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock x:Name="StatusDetail" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
+                                           Foreground="{StaticResource ChessMuted}" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Grid.Row="2" Text="Moves" FontWeight="SemiBold" Margin="0,0,0,7" />
+                        <Border Grid.Row="3" Background="#161A16" CornerRadius="6" Padding="2" Margin="0,0,0,14">
+                            <Grid>
+                                <TextBlock x:Name="EmptyMoves" Text="Moves appear here as you play."
+                                           Foreground="{StaticResource ChessMuted}" FontSize="12" Margin="9,9"
+                                           TextWrapping="Wrap" />
+                                <ScrollViewer x:Name="MoveScroll" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="MoveList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid MinHeight="28" Background="{Binding Background}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="38" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Number}" VerticalAlignment="Center"
+                                                               Margin="8,0,0,0" Foreground="{StaticResource ChessMuted}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding White}" VerticalAlignment="Center"
+                                                               FontFamily="Consolas" FontSize="13" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Black}" VerticalAlignment="Center"
+                                                               FontFamily="Consolas" FontSize="13" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Grid.Row="4">
+                            <UniformGrid Columns="2" Margin="0,0,-6,6">
+                                <Button Content="Flip board" Style="{StaticResource Action}" Margin="0,0,6,0"
+                                        Click="FlipBoard" />
+                                <Button x:Name="PauseButton" Content="Pause clock" Style="{StaticResource Action}"
+                                        Margin="0,0,6,0" Click="ToggleClock" />
+                            </UniformGrid>
+                            <UniformGrid Columns="2" Margin="0,0,-6,8">
+                                <Button x:Name="DrawButton" Content="Agree draw" Style="{StaticResource Action}"
+                                        Margin="0,0,6,0" Click="RequestDraw" />
+                                <Button x:Name="ResignButton" Content="Resign" Style="{StaticResource Action}"
+                                        Margin="0,0,6,0" Click="RequestResign" />
+                            </UniformGrid>
+                            <Button Content="New game" Style="{StaticResource ChessPrimary}" Click="OpenSetup" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid x:Name="DialogShade" Grid.Row="1" Background="#C0070A08" Visibility="Collapsed"
+                  KeyboardNavigation.TabNavigation="Cycle">
+                <Border HorizontalAlignment="Center" VerticalAlignment="Center" Width="443"
+                        Background="#212622" BorderBrush="#4C5948" BorderThickness="1"
+                        CornerRadius="12" Padding="22">
+                    <Grid>
+                        <StackPanel x:Name="SetupPanel" Visibility="Collapsed">
+                            <TextBlock Text="New local game" FontWeight="Bold" FontSize="26" Margin="0,0,0,17" />
+                            <TextBlock Text="Game mode" Style="{StaticResource FormLabel}" />
+                            <UniformGrid Columns="3" Margin="0,0,-6,9">
+                                <RadioButton x:Name="StandardMode" GroupName="Variant" Content="Standard"
+                                             Style="{StaticResource Pill}" Margin="0,0,6,0" Click="UpdateSetup" />
+                                <RadioButton x:Name="RandomMode" GroupName="Variant" Content="Chess960"
+                                             Style="{StaticResource Pill}" Margin="0,0,6,0" Click="UpdateSetup" />
+                                <RadioButton x:Name="CrazyMode" GroupName="Variant" Content="Crazyhouse"
+                                             Style="{StaticResource Pill}" Margin="0,0,6,0" Click="UpdateSetup" />
+                            </UniformGrid>
+                            <TextBlock x:Name="ModeDescription" FontSize="12" Foreground="{StaticResource ChessMuted}"
+                                       TextWrapping="Wrap" MinHeight="38" />
+                            <CheckBox x:Name="TimedGame" Content="Use a chess clock" Style="{StaticResource SettingCheck}"
+                                      Margin="0,7,0,8" Click="UpdateSetup" />
+                            <StackPanel x:Name="TimerFields" Visibility="Collapsed">
+                                <UniformGrid Columns="3" Margin="0,0,-6,9">
+                                    <Button Content="3 + 2" Tag="3,2" MinHeight="30" Style="{StaticResource Action}"
+                                            Margin="0,0,6,0" Click="TimePreset" />
+                                    <Button Content="5 + 0" Tag="5,0" MinHeight="30" Style="{StaticResource Action}"
+                                            Margin="0,0,6,0" Click="TimePreset" />
+                                    <Button Content="10 + 5" Tag="10,5" MinHeight="30" Style="{StaticResource Action}"
+                                            Margin="0,0,6,0" Click="TimePreset" />
+                                </UniformGrid>
+                                <UniformGrid Columns="2" Margin="0,0,-9,0">
+                                    <StackPanel Margin="0,0,9,0">
+                                        <TextBlock Text="Minutes per side" Style="{StaticResource FormLabel}" />
+                                        <TextBox x:Name="MinutesField" Text="5" Style="{StaticResource NumberField}" TextChanged="ClearSetupError"
+                                                 AutomationProperties.Name="Minutes per side" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,9,0">
+                                        <TextBlock Text="Seconds added per move" Style="{StaticResource FormLabel}" />
+                                        <TextBox x:Name="IncrementField" Text="0" Style="{StaticResource NumberField}" TextChanged="ClearSetupError"
+                                                 AutomationProperties.Name="Seconds added per move" />
+                                    </StackPanel>
+                                </UniformGrid>
+                            </StackPanel>
+                            <TextBlock x:Name="SetupError" Foreground="#FFC1A8" TextWrapping="Wrap" Margin="0,8,0,0" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                <Button Content="Cancel" Style="{StaticResource Action}" Click="CancelDialog" Margin="0,0,8,0" />
+                                <Button Content="Start game" Style="{StaticResource ChessPrimary}" Click="StartGame" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel x:Name="BoardSettingsPanel" Visibility="Collapsed">
+                            <TextBlock Text="Board settings" FontWeight="Bold" FontSize="26" Margin="0,0,0,20" />
+                            <CheckBox x:Name="CoordinatesOption" Content="Show board coordinates"
+                                      Style="{StaticResource SettingCheck}" />
+                            <CheckBox x:Name="LegalMovesOption" Content="Show legal move markers"
+                                      Style="{StaticResource SettingCheck}" />
+                            <CheckBox x:Name="LastMoveOption" Content="Highlight the last move"
+                                      Style="{StaticResource SettingCheck}" />
+                            <CheckBox x:Name="AutoFlipOption" Content="Turn the board toward the player to move"
+                                      Style="{StaticResource SettingCheck}" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                <Button Content="Cancel" Style="{StaticResource Action}" Click="CancelDialog" Margin="0,0,8,0" />
+                                <Button Content="Save board settings" Style="{StaticResource ChessPrimary}" Click="SaveBoardSettings" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PromotionPanel" Visibility="Collapsed">
+                            <TextBlock Text="Promote pawn" FontWeight="Bold" FontSize="26" Margin="0,0,0,14" />
+                            <UniformGrid x:Name="PromotionChoices" Columns="4" Margin="0,0,-6,12" />
+                            <Button Content="Cancel" Style="{StaticResource Action}" Click="CancelDialog"
+                                    HorizontalAlignment="Right" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="ConfirmPanel" Visibility="Collapsed">
+                            <TextBlock x:Name="ConfirmTitle" FontWeight="Bold" FontSize="24" TextWrapping="Wrap" />
+                            <TextBlock x:Name="ConfirmDescription" FontSize="14" TextWrapping="Wrap"
+                                       Foreground="{StaticResource ChessMuted}" Margin="0,8,0,18" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="Cancel" Style="{StaticResource Action}" Click="CancelDialog" Margin="0,0,8,0" />
+                                <Button x:Name="ConfirmActionButton" Style="{StaticResource ChessPrimary}" Click="ConfirmAction" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
