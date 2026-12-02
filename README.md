@@ -2,6 +2,8 @@
 
 Daybreak is a native Windows game launcher with a small library and offline games. Its first game is local two-player chess. Both players share one board and take turns on the same computer.
 
+Download `Daybreak.exe` for 64-bit Windows from the [latest release](../../releases/latest).
+
 ![Daybreak game library with Chess selected](docs/library.jpg)
 
 ## Play
