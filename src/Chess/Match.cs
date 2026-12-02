@@ -6,6 +6,7 @@ using System.Text;
 namespace Daybreak.Chess;
 
 internal readonly record struct TimeControl(int Minutes, int IncrementSeconds);
+internal readonly record struct ClockState(long WhiteTicks, long BlackTicks);
 internal readonly record struct GameResult(Side? Winner, string Reason)
 {
     public string Title => Winner is Side side ? $"{side} wins" : "Draw";
@@ -17,14 +18,17 @@ internal sealed class Match
     private readonly TimeProvider time;
     private readonly TimeSpan[] remaining = new TimeSpan[2];
     private readonly List<string> notation = [];
+    private readonly bool clockAuthority;
     private long timestamp;
 
-    public Match(Variant variant, TimeControl? control = null, TimeProvider? time = null, int? startNumber = null)
+    public Match(Variant variant, TimeControl? control = null, TimeProvider? time = null, int? startNumber = null,
+        bool clockAuthority = true)
     {
         if (control is { } timed && (timed.Minutes <= 0 || timed.IncrementSeconds < 0))
             throw new ArgumentOutOfRangeException(nameof(control));
 
         this.time = time ?? TimeProvider.System;
+        this.clockAuthority = clockAuthority;
         Control = control;
         Position = Position.Start(variant, startNumber);
         Legal = Position.LegalMoves();
@@ -42,6 +46,7 @@ internal sealed class Match
     public bool Paused { get; private set; }
     public bool CanPlay => !Paused && Result is null;
     public TimeSpan Remaining(Side side) => remaining[(int)side];
+    public ClockState Snapshot() => new(remaining[0].Ticks, remaining[1].Ticks);
 
     public void UpdateClock()
     {
@@ -56,11 +61,22 @@ internal sealed class Match
         if (remaining[active] <= TimeSpan.Zero)
         {
             remaining[active] = TimeSpan.Zero;
-            Side opponent = Position.Opposite(turn);
-            Result = Position.CanMate(opponent)
-                ? new GameResult(opponent, $"{turn} ran out of time")
-                : new GameResult(null, "Timeout with insufficient mating material");
+            if (clockAuthority)
+            {
+                Side opponent = Position.Opposite(turn);
+                Result = Position.CanMate(opponent)
+                    ? new GameResult(opponent, $"{turn} ran out of time")
+                    : new GameResult(null, "Timeout with insufficient mating material");
+            }
         }
+    }
+
+    public void Synchronize(ClockState clocks, GameResult? result)
+    {
+        remaining[0] = TimeSpan.FromTicks(clocks.WhiteTicks);
+        remaining[1] = TimeSpan.FromTicks(clocks.BlackTicks);
+        timestamp = time.GetTimestamp();
+        Result = result;
     }
 
     public void TogglePause()
@@ -115,10 +131,17 @@ internal sealed class Match
         return true;
     }
 
-    public void Resign()
+    public void Freeze()
     {
         UpdateClock();
-        Result ??= new GameResult(Position.Opposite(Position.Turn), $"{Position.Turn} resigned");
+        Paused = true;
+    }
+
+    public void Resign(Side? player = null)
+    {
+        UpdateClock();
+        Side resigning = player ?? Position.Turn;
+        Result ??= new GameResult(Position.Opposite(resigning), $"{resigning} resigned");
     }
 
     public void AgreeDraw()

@@ -1,7 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
+using Daybreak.Checkers;
 using Daybreak.Chess;
+using Daybreak.Lan;
 
 static void Expect(bool condition, string description)
 {
@@ -99,6 +105,19 @@ Play(rookStays, "d2d3", "a7a6", "c1d2", "a6a5", "e1c1");
 Expect(rookStays.Position[Square("c1")].Kind == Kind.King && rookStays.Position[Square("d1")].Kind == Kind.Rook,
     "Chess960 castling works when only the king changes squares.");
 
+// Chess960 reference positions from Stockfish 19's perft suite.
+Expect(Perft(Position.TestChess960Position("rr6/2kpp3/1ppn2p1/p2b1q1p/P4P1P/1PNN2P1/2PP4/1K2R2R b E - 1 20"), 2) == 1438,
+    "Chess960 reference count when castling is available later in the move tree.");
+Expect(Perft(Position.TestChess960Position("rr6/2kpp3/1ppn2p1/p2b1q1p/P4P1P/1PNN2P1/2PP4/1K2RR2 w E - 0 20"), 3) == 37340,
+    "Chess960 reference count for an exposed castling destination.");
+Expect(Perft(Position.TestChess960Position("rr6/2kpp3/1ppnb1p1/p4q1p/P4P1P/1PNN2P1/2PP2Q1/1K2RR2 w E - 1 19"), 4) == 2098209,
+    "Chess960 reference tree through four plies.");
+Expect(!Position.TestChess960Position("4k3/8/8/8/8/8/8/rRK5 w B - 0 1").LegalMoves().Any(m => m.IsCastle),
+    "A rook cannot castle away from a stationary king when it would expose check.");
+Expect(!Position.TestChess960Position("k4r2/8/8/8/8/8/8/4K2R w H - 0 1").LegalMoves().Any(m => m.IsCastle),
+    "The king cannot cross an attacked square while castling.");
+Expect(Position.Start(Variant.Chess960, 518).ToFen(0).Contains(" w HAha "), "UCI uses rook-file castling rights in Chess960.");
+
 var house = new Match(Variant.Crazyhouse);
 Play(house, "e2e4", "d7d5", "e4d5", "g8f6");
 Expect(house.Position.PocketCount(Side.White, Kind.Pawn) == 1, "Captured piece joins the Crazyhouse reserve.");
@@ -134,7 +153,83 @@ time.Advance(54);
 Expect(!timed.Play(timed.Legal[0]) && timed.Result is { Winner: Side.White, Reason: "Black ran out of time" },
     "Timeout wins the race against a move submitted after the clock reaches zero.");
 
-Console.WriteLine("Passed standard moves, castling, endings, all 960 starting positions, Crazyhouse drops and promotions, and timed turns.");
+var viewerTime = new FakeTime();
+var viewer = new Match(Variant.Standard, new TimeControl(1, 0), viewerTime, clockAuthority: false);
+viewerTime.Advance(61);
+viewer.UpdateClock();
+Expect(viewer.Result is null && viewer.Remaining(Side.White) == TimeSpan.Zero, "LAN guest cannot declare a timeout.");
+viewer.Synchronize(new ClockState(0, TimeSpan.FromMinutes(1).Ticks), new GameResult(Side.Black, "White ran out of time"));
+Expect(viewer.Result is { Winner: Side.Black }, "LAN guest accepts the host's clock result.");
+
+var chainBoard = new Checker[64];
+chainBoard[Square("a1")] = chainBoard[Square("c3")] = Checker.RedMan;
+chainBoard[Square("d4")] = chainBoard[Square("f6")] = Checker.IvoryMan;
+var chain = new CheckersMatch(chainBoard, Team.Red);
+Expect(chain.Legal.SequenceEqual(new[] { new CheckersMove(Square("c3"), Square("e5")) }), "A jump is mandatory in checkers.");
+Expect(chain.Play(new CheckersMove(Square("c3"), Square("e5"))) && chain.Turn == Team.Red &&
+       chain.ContinueFrom == Square("e5"), "A multi-jump stays with the same piece and player.");
+Expect(chain.Play(new CheckersMove(Square("e5"), Square("g7"))) && chain.Result is { Winner: Team.Red },
+    "Capturing the final opposing piece ends checkers.");
+
+var crownBoard = new Checker[64];
+crownBoard[Square("b6")] = Checker.RedMan;
+crownBoard[Square("c7")] = crownBoard[Square("e7")] = Checker.IvoryMan;
+var crown = new CheckersMatch(crownBoard, Team.Red);
+Expect(crown.Play(new CheckersMove(Square("b6"), Square("d8"))) && crown[Square("d8")] == Checker.RedKing &&
+       crown.Turn == Team.Ivory && crown.ContinueFrom is null, "Crowning ends a jumping turn in English checkers.");
+
+using (var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(12)))
+{
+    foreach (string game in new[] { "chess", "checkers" })
+    {
+        var portReady = new TaskCompletionSource<int>();
+        string setup = """{"start":518}""";
+        Task<LanPeer> hosting = LanPeer.HostAsync(game, 0, "042796", setup, portReady.SetResult, cancellation.Token);
+        int port = await portReady.Task.WaitAsync(cancellation.Token);
+        try
+        {
+            var rejected = await LanPeer.JoinAsync(game, IPAddress.Loopback, port, "000000", cancellation.Token);
+            rejected.Peer.Dispose();
+            throw new Exception("A wrong LAN code was accepted.");
+        }
+        catch (InvalidDataException) { }
+        var joined = await LanPeer.JoinAsync(game, IPAddress.Loopback, port, "042796", cancellation.Token);
+        using var guest = joined.Peer;
+        using LanPeer host = await hosting;
+        Expect(joined.Setup == setup, "LAN setup arrives intact.");
+        await guest.SendAsync(LanMessage.Pack("move", new CheckersMove(18, 27)), cancellation.Token);
+        LanMessage request = await host.ReceiveAsync(cancellation.Token);
+        Expect(request.Kind == "move" && request.Read<CheckersMove>() == new CheckersMove(18, 27),
+            "The host reads the guest's game data.");
+        await host.SendAsync(LanMessage.Pack("accepted", new ClockState(11, 22)), cancellation.Token);
+        LanMessage update = await guest.ReceiveAsync(cancellation.Token);
+        Expect(update.Kind == "accepted" && update.Read<ClockState>() == new ClockState(11, 22),
+            "The guest receives the authoritative update.");
+    }
+}
+
+if (args.Contains("--engines"))
+{
+    using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+    foreach ((Variant variant, int rating, Position position) in new[]
+    {
+        (Variant.Standard, 100, start),
+        (Variant.Standard, 3000, standardCastle.Position),
+        (Variant.Chess960, 1800, Position.Start(Variant.Chess960, 813)),
+        (Variant.Crazyhouse, 1700, house.Position),
+        (Variant.Crazyhouse, 3000, promoted.Position)
+    })
+    {
+        string engine = await EngineOpponent.PrepareAsync(variant, cancellation.Token);
+        Move[] legal = position.LegalMoves();
+        Move best = await EngineOpponent.ChooseMoveAsync(new ComputerOpponent(rating, Side.Black, engine), position,
+            legal, 0, 225, cancellation.Token);
+        Expect(legal.Contains(best), $"Engine returned a legal {variant} move at {rating}.");
+        Console.WriteLine($"{EngineOpponent.Name(variant)} {variant} {rating}: {position.ToUci(best)}");
+    }
+}
+
+Console.WriteLine("Passed chess rules, reference Chess960 positions, clocks, checkers, and LAN pairing and game data.");
 
 file sealed class FakeTime : TimeProvider
 {

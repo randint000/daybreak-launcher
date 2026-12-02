@@ -20,29 +20,92 @@
             <Setter Property="Foreground" Value="#222C1F" />
             <Setter Property="BorderBrush" Value="#DBEBC6" />
         </Style>
-        <Style x:Key="BoardCell" TargetType="Button">
+        <Style x:Key="FormLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource ChessMuted}" />
+            <Setter Property="Margin" Value="0,0,0,7" />
+        </Style>
+        <Style x:Key="SliderHitArea" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RatingSlider" TargetType="Slider">
+            <Setter Property="IsMoveToPointEnabled" Value="True" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Grid Background="{TemplateBinding Background}">
-                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-                            <Border x:Name="FocusFrame" BorderThickness="3" IsHitTestVisible="False" />
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Background="Transparent" MinHeight="22">
+                            <Border x:Name="Rail" Height="5" CornerRadius="2" Background="#4B5B48" />
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderHitArea}" Command="Slider.DecreaseLarge" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="17" Height="17" VerticalAlignment="Center">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="Handle" CornerRadius="8" Background="#C1DC9F"
+                                                        BorderThickness="1" BorderBrush="#DAEBC8" />
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Handle" Property="Background" Value="#E1F0CD" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderHitArea}" Command="Slider.IncreaseLarge" />
+                                </Track.IncreaseRepeatButton>
+                            </Track>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="FocusFrame" Property="BorderBrush" Value="#FEF0BA" />
+                                <Setter TargetName="Rail" Property="Background" Value="#819773" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="FormLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource ChessMuted}" />
-            <Setter Property="Margin" Value="0,0,0,7" />
+        <Style x:Key="SetupScrollBar" TargetType="ScrollBar">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Margin" Value="4,0,0,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Border Background="#181E19" CornerRadius="4">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True"
+                                   Orientation="{TemplateBinding Orientation}">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderHitArea}" Command="ScrollBar.PageUpCommand" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="#677662" CornerRadius="4" Margin="1" />
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderHitArea}" Command="ScrollBar.PageDownCommand" />
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
@@ -58,6 +121,9 @@
                     <Button DockPanel.Dock="Right" Content="Board settings" Style="{StaticResource Action}"
                             VerticalAlignment="Center" Margin="0,0,11,0" MinHeight="32"
                             Click="OpenBoardSettings" shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+                    <Button x:Name="JoinLanButton" DockPanel.Dock="Right" Content="Join LAN" Style="{StaticResource Action}"
+                            VerticalAlignment="Center" Margin="0,0,7,0" MinHeight="32"
+                            Click="JoinLan" shell:WindowChrome.IsHitTestVisibleInChrome="True" />
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Image x:Name="ChessEmblem" Width="29" Height="29" />
                         <TextBlock Text="Chess" FontSize="18" FontWeight="Bold" Margin="8,0,12,0"
@@ -106,7 +172,7 @@
                         <StackPanel Margin="0,0,0,15">
                             <TextBlock x:Name="ModeLabel" FontSize="26" FontWeight="Bold" />
                             <TextBlock x:Name="TimeControlLabel" Foreground="{StaticResource ChessMuted}" FontSize="13"
-                                       Margin="0,4,0,0" />
+                                       Margin="0,4,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                         <Border Grid.Row="1" Background="#263226" BorderBrush="#425340" BorderThickness="1"
                                 CornerRadius="7" Padding="11,8" Margin="0,0,0,17">
@@ -160,7 +226,9 @@
                                 <Button x:Name="ResignButton" Content="Resign" Style="{StaticResource Action}"
                                         Margin="0,0,6,0" Click="RequestResign" />
                             </UniformGrid>
-                            <Button Content="New game" Style="{StaticResource ChessPrimary}" Click="OpenSetup" />
+                            <Button x:Name="RetryEngineButton" Content="Retry engine" Style="{StaticResource Action}"
+                                    Visibility="Collapsed" Margin="0,0,0,7" Click="RetryEngine" />
+                            <Button x:Name="NewGameButton" Content="New game" Style="{StaticResource ChessPrimary}" Click="OpenSetup" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -168,12 +236,32 @@
 
             <Grid x:Name="DialogShade" Grid.Row="1" Background="#C0070A08" Visibility="Collapsed"
                   KeyboardNavigation.TabNavigation="Cycle">
-                <Border HorizontalAlignment="Center" VerticalAlignment="Center" Width="443"
+                <Border HorizontalAlignment="Center" VerticalAlignment="Center" Width="465" Margin="12"
                         Background="#212622" BorderBrush="#4C5948" BorderThickness="1"
                         CornerRadius="12" Padding="22">
                     <Grid>
-                        <StackPanel x:Name="SetupPanel" Visibility="Collapsed">
-                            <TextBlock Text="New local game" FontWeight="Bold" FontSize="26" Margin="0,0,0,17" />
+                        <Grid x:Name="SetupPanel" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="New game" FontWeight="Bold" FontSize="26" Margin="0,0,0,11" />
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer.Resources>
+                                <Style TargetType="ScrollBar" BasedOn="{StaticResource SetupScrollBar}" />
+                            </ScrollViewer.Resources>
+                            <StackPanel x:Name="SetupFields">
+                            <TextBlock Text="Opponent" Style="{StaticResource FormLabel}" />
+                            <UniformGrid Columns="3" Margin="0,0,-6,10">
+                                <RadioButton x:Name="LocalMode" GroupName="Opponent" Content="Local player"
+                                             Style="{StaticResource Pill}" Margin="0,0,6,0" Click="UpdateSetup" />
+                                <RadioButton x:Name="ComputerMode" GroupName="Opponent" Content="Stockfish"
+                                             Style="{StaticResource Pill}" Margin="0,0,6,0" Click="UpdateSetup" />
+                                <RadioButton x:Name="LanHostMode" GroupName="Opponent" Content="Host LAN"
+                                             Style="{StaticResource Pill}" Margin="0,0,6,0" Click="UpdateSetup" />
+                            </UniformGrid>
                             <TextBlock Text="Game mode" Style="{StaticResource FormLabel}" />
                             <UniformGrid Columns="3" Margin="0,0,-6,9">
                                 <RadioButton x:Name="StandardMode" GroupName="Variant" Content="Standard"
@@ -184,7 +272,29 @@
                                              Style="{StaticResource Pill}" Margin="0,0,6,0" Click="UpdateSetup" />
                             </UniformGrid>
                             <TextBlock x:Name="ModeDescription" FontSize="12" Foreground="{StaticResource ChessMuted}"
-                                       TextWrapping="Wrap" MinHeight="38" />
+                                       TextWrapping="Wrap" MinHeight="30" />
+                            <StackPanel x:Name="ComputerFields" Visibility="Collapsed" Margin="0,2,0,5">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" FontWeight="Bold" Foreground="{StaticResource ChessAccent}"
+                                               Text="{Binding Value, ElementName=RatingField, StringFormat={}{0:0}}" />
+                                    <TextBlock Text="Computer rating" Style="{StaticResource FormLabel}" />
+                                </DockPanel>
+                                <Slider x:Name="RatingField" Minimum="100" Maximum="3000" Value="1200" TickFrequency="100"
+                                        SmallChange="100" LargeChange="500" IsSnapToTickEnabled="True"
+                                        AutomationProperties.Name="Computer rating" Style="{StaticResource RatingSlider}" />
+                                <DockPanel Margin="0,2,0,5">
+                                    <TextBlock DockPanel.Dock="Right" Text="3000" Foreground="{StaticResource ChessMuted}" />
+                                    <TextBlock Text="100" Foreground="{StaticResource ChessMuted}" />
+                                </DockPanel>
+                                <TextBlock x:Name="ComputerHint" Foreground="{StaticResource ChessMuted}" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <TextBlock Text="Play as" Foreground="{StaticResource ChessMuted}" VerticalAlignment="Center"
+                                               Margin="0,0,8,0" />
+                                    <RadioButton x:Name="HumanWhite" Content="White" GroupName="HumanSide" IsChecked="True"
+                                                 Style="{StaticResource Pill}" Margin="0,0,5,0" />
+                                    <RadioButton x:Name="HumanBlack" Content="Black" GroupName="HumanSide" Style="{StaticResource Pill}" />
+                                </StackPanel>
+                            </StackPanel>
                             <CheckBox x:Name="TimedGame" Content="Use a chess clock" Style="{StaticResource SettingCheck}"
                                       Margin="0,7,0,8" Click="UpdateSetup" />
                             <StackPanel x:Name="TimerFields" Visibility="Collapsed">
@@ -209,12 +319,14 @@
                                     </StackPanel>
                                 </UniformGrid>
                             </StackPanel>
-                            <TextBlock x:Name="SetupError" Foreground="#FFC1A8" TextWrapping="Wrap" Margin="0,8,0,0" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-                                <Button Content="Cancel" Style="{StaticResource Action}" Click="CancelDialog" Margin="0,0,8,0" />
-                                <Button Content="Start game" Style="{StaticResource ChessPrimary}" Click="StartGame" />
                             </StackPanel>
-                        </StackPanel>
+                            </ScrollViewer>
+                            <TextBlock x:Name="SetupError" Grid.Row="2" Foreground="#FFC1A8" TextWrapping="Wrap" Margin="0,5,0,0" />
+                            <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                                <Button Content="Cancel" Style="{StaticResource Action}" Click="CancelDialog" Margin="0,0,8,0" />
+                                <Button x:Name="StartGameButton" Content="Start game" Style="{StaticResource ChessPrimary}" Click="StartGame" />
+                            </StackPanel>
+                        </Grid>
 
                         <StackPanel x:Name="BoardSettingsPanel" Visibility="Collapsed">
                             <TextBlock Text="Board settings" FontWeight="Bold" FontSize="26" Margin="0,0,0,20" />
@@ -248,9 +360,26 @@
                                 <Button x:Name="ConfirmActionButton" Style="{StaticResource ChessPrimary}" Click="ConfirmAction" />
                             </StackPanel>
                         </StackPanel>
+                        <StackPanel x:Name="ResultPanel" Visibility="Collapsed">
+                            <Border x:Name="WinnerBadge" HorizontalAlignment="Center" Width="72" Height="72"
+                                    CornerRadius="15" BorderThickness="1" BorderBrush="#C7C7B0">
+                                <Image x:Name="WinnerIcon" Margin="8" />
+                            </Border>
+                            <TextBlock x:Name="WinnerTitle" FontSize="39" FontWeight="Bold" TextAlignment="Center"
+                                       Margin="0,11,0,3" />
+                            <TextBlock x:Name="WinnerReason" Foreground="{StaticResource ChessMuted}" FontSize="15"
+                                       TextAlignment="Center" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
+                                <Button x:Name="ViewBoardButton" Content="View board" Style="{StaticResource Action}"
+                                        Click="CancelDialog" Margin="0,0,8,0" />
+                                <Button x:Name="PlayAgainButton" Content="Play again" Style="{StaticResource ChessPrimary}"
+                                        Click="PlayAgain" />
+                            </StackPanel>
+                        </StackPanel>
                     </Grid>
                 </Border>
             </Grid>
+            <Canvas x:Name="Confetti" Grid.Row="1" IsHitTestVisible="False" ClipToBounds="True" />
         </Grid>
     </Border>
 </Window>

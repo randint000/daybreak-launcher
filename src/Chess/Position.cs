@@ -20,7 +20,7 @@ internal readonly record struct Move(int From, int To, Kind Promotion = Kind.Non
     public bool IsCastle => CastleRook >= 0;
 }
 
-internal sealed class Position
+internal sealed partial class Position
 {
     private static readonly (int X, int Y)[] Orthogonal = [(1, 0), (-1, 0), (0, 1), (0, -1)];
     private static readonly (int X, int Y)[] Diagonal = [(1, 1), (-1, 1), (1, -1), (-1, -1)];
@@ -101,6 +101,7 @@ internal sealed class Position
     public static Side Opposite(Side side) => side == Side.White ? Side.Black : Side.White;
     public static string SquareName(int square) => $"{(char)('a' + square % 8)}{square / 8 + 1}";
     public static char PieceLetter(Kind kind) => " PNBRQK"[(int)kind];
+    public static int CastleRookDestination(Move move) => move.To / 8 * 8 + (move.To % 8 == 6 ? 5 : 3);
     public int KingSquare(Side side) => Array.FindIndex(board, p => p.Kind == Kind.King && p.Side == side);
     public bool IsInCheck(Side side) => IsAttacked(KingSquare(side), Opposite(side));
     public bool IsCapture(Move move) => !move.IsCastle && (move.EnPassant || !board[move.To].IsEmpty);
@@ -327,7 +328,7 @@ internal sealed class Position
 
         if (move.IsCastle)
         {
-            int rookDestination = move.To / 8 * 8 + (move.To % 8 == 6 ? 5 : 3);
+            int rookDestination = CastleRookDestination(move);
             next.board[move.CastleRook] = default;
             next.board[rookDestination] = board[move.CastleRook];
             next.board[move.To] = moving;

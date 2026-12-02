@@ -51,6 +51,8 @@ public partial class ChessWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         clock.Stop();
+        CloseOpponents();
+        EndEffects();
         base.OnClosed(e);
     }
 
@@ -108,7 +110,7 @@ public partial class ChessWindow : Window
     private void BeginBoardDrag(object sender, MouseButtonEventArgs e)
     {
         Point point = e.GetPosition(Board);
-        if (match.CanPlay && BoardSquareAt(point) is int square &&
+        if (CanChoose && BoardSquareAt(point) is int square &&
             match.Position[square] is { IsEmpty: false } piece && piece.Side == match.Position.Turn)
         {
             dragOrigin = point;
@@ -126,7 +128,7 @@ public partial class ChessWindow : Window
         Point? origin = dragOrigin;
         dragOrigin = null;
         if (origin is null || (point - origin.Value).Length < 8 ||
-            BoardSquareAt(point) is not int target || target == dragSquare || !match.CanPlay)
+            BoardSquareAt(point) is not int target || target == dragSquare || !CanChoose)
             return;
 
         e.Handled = true;
@@ -143,7 +145,7 @@ public partial class ChessWindow : Window
 
     private void SelectSquare(int square)
     {
-        if (!match.CanPlay)
+        if (!CanChoose)
             return;
         Move[] options = OptionsAt(square);
         if (options.Length > 0)
@@ -162,7 +164,7 @@ public partial class ChessWindow : Window
 
     private void SelectDrop(Side player, Kind kind)
     {
-        if (!match.CanPlay || match.Position.Turn != player || !match.Legal.Any(move => move.Drop == kind))
+        if (!CanChoose || match.Position.Turn != player || !match.Legal.Any(move => move.Drop == kind))
             return;
         selectedSquare = null;
         selectedDrop = selectedDrop == kind ? Kind.None : kind;
@@ -171,7 +173,7 @@ public partial class ChessWindow : Window
 
     private IEnumerable<Move> SelectedMoves()
     {
-        if (!match.CanPlay)
+        if (!CanChoose)
             return [];
         if (selectedSquare is int from)
             return match.Legal.Where(m => m.From == from);
@@ -180,17 +182,28 @@ public partial class ChessWindow : Window
         return [];
     }
 
-    private int Target(Move move) => move.IsCastle && match.Position.Variant == Variant.Chess960
-        ? move.CastleRook
-        : move.To;
+    private IEnumerable<int> Targets(Move move, Move[] options)
+    {
+        if (move.IsCastle && match.Position.Variant == Variant.Chess960)
+        {
+            yield return move.CastleRook;
+            if (move.To == move.From || move.To == move.CastleRook || options.Any(m => !m.IsCastle && m.To == move.To))
+                yield break;
+        }
+        yield return move.To;
+    }
 
-    private Move[] OptionsAt(int square) => SelectedMoves().Where(move => Target(move) == square).ToArray();
+    private Move[] OptionsAt(int square)
+    {
+        Move[] available = SelectedMoves().ToArray();
+        return available.Where(move => Targets(move, available).Contains(square)).ToArray();
+    }
 
     private void ChooseMove(Move[] options)
     {
         if (options.Length == 1)
         {
-            Commit(options[0]);
+            Submit(options[0]);
             return;
         }
 
@@ -208,23 +221,33 @@ public partial class ChessWindow : Window
             button.Click += (_, _) =>
             {
                 CloseDialog();
-                Commit(move);
+                Submit(move);
             };
             PromotionChoices.Children.Add(button);
         }
         ShowDialogPanel(PromotionPanel, (Control)PromotionChoices.Children[0]);
     }
 
-    private void Commit(Move move)
+    private bool Commit(Move move, ClockState? clocks = null, GameResult? result = null)
     {
-        if (match.Play(move))
+        bool played = match.Play(move);
+        if (played)
         {
+            ClearMoveAnimations();
+            if (clocks is ClockState authoritative)
+                match.Synchronize(authoritative, result);
             AppendHistory();
-            if (preferences.AutoFlipBoard)
+            if (preferences.AutoFlipBoard && lan is null && computer is null)
+            {
                 flipped = match.Position.Turn == Side.Black;
+            }
         }
         ClearSelection();
         Refresh();
+        if (played)
+            AnimateMove(move);
+        QueueComputer();
+        return played;
     }
 
     private void AppendHistory()
@@ -242,13 +265,14 @@ public partial class ChessWindow : Window
     {
         RenderBoard();
         Side bottom = flipped ? Side.Black : Side.White;
-        TopPlayer.ShowPlayer(Position.Opposite(bottom), match, selectedDrop);
-        BottomPlayer.ShowPlayer(bottom, match, selectedDrop);
+        TopPlayer.ShowPlayer(Position.Opposite(bottom), match, selectedDrop, CanChoose);
+        BottomPlayer.ShowPlayer(bottom, match, selectedDrop, CanChoose);
     }
 
     private void RenderBoard()
     {
-        var targets = preferences.ShowLegalMoves ? SelectedMoves().Select(Target).ToHashSet() : [];
+        Move[] choices = preferences.ShowLegalMoves ? SelectedMoves().ToArray() : [];
+        var targets = choices.SelectMany(move => Targets(move, choices)).ToHashSet();
         bool check = match.Position.IsInCheck(match.Position.Turn);
         int king = check ? match.Position.KingSquare(match.Position.Turn) : -1;
         for (int visual = 0; visual < cells.Length; visual++)
@@ -281,35 +305,51 @@ public partial class ChessWindow : Window
         RenderSelection();
         ModeLabel.Text = VariantName(match.Position.Variant);
         string timeText = match.Control is { } control ? $"{control.Minutes} min + {control.IncrementSeconds} sec" : "Untimed";
-        TimeControlLabel.Text = match.Position.StartNumber is int number
-            ? $"{timeText}  ·  Position {number}"
-            : $"{timeText}  ·  Local two-player";
+        string format = lan is not null ? $"LAN · You play {LanSide}" :
+            computer is not null ? $"{EngineOpponent.Name(match.Position.Variant)} {computer.Rating}" : "Local two-player";
+        TimeControlLabel.Text = match.Position.StartNumber is int number ? $"{format}  ·  {timeText}  ·  #{number}" : $"{format}  ·  {timeText}";
         if (match.Result is { } result)
         {
             StatusLabel.Text = result.Title;
             StatusDetail.Text = result.Reason;
         }
+        else if (lanProblem is not null)
+        {
+            StatusLabel.Text = "Connection lost";
+            StatusDetail.Text = lanProblem;
+        }
+        else if (engineProblem is not null)
+        {
+            StatusLabel.Text = "Engine unavailable";
+            StatusDetail.Text = engineProblem;
+        }
         else
         {
-            StatusLabel.Text = match.Paused ? "Clock paused" : $"{match.Position.Turn} to move";
+            StatusLabel.Text = match.Paused ? "Clock paused" : lanWaiting ? "Sending move…" :
+                computer is not null && match.Position.Turn != computer.Human ? "Computer is thinking…" : $"{match.Position.Turn} to move";
             StatusDetail.Text = match.Position.IsInCheck(match.Position.Turn) ? $"{match.Position.Turn} is in check." :
                 match.Position.Variant switch
                 {
-                    Variant.Chess960 => "To castle, select the king and then its rook.",
+                    Variant.Chess960 => "To castle, select the king and then its rook. An unambiguous king destination also works.",
                     Variant.Crazyhouse => "Select a reserve piece to drop it onto the board.",
                     _ => ""
                 };
         }
         StatusDetail.Visibility = string.IsNullOrEmpty(StatusDetail.Text) ? Visibility.Collapsed : Visibility.Visible;
         EmptyMoves.Visibility = history.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        PauseButton.IsEnabled = match.Control is not null && match.Result is null;
+        PauseButton.IsEnabled = match.Control is not null && match.Result is null && lan is null && engineProblem is null;
         PauseButton.Content = match.Paused ? "Resume clock" : "Pause clock";
-        DrawButton.IsEnabled = ResignButton.IsEnabled = match.Result is null;
+        DrawButton.IsEnabled = match.Result is null && lan is null && computer is null;
+        ResignButton.IsEnabled = match.Result is null && (lan is null || lan.Active && !lanWaiting);
+        JoinLanButton.IsEnabled = lan is null;
+        NewGameButton.Content = lan is null ? "New game" : "Leave LAN game";
+        RetryEngineButton.Visibility = engineProblem is not null && match.Result is null ? Visibility.Visible : Visibility.Collapsed;
 
         if (match.Control is not null && match.CanPlay)
             clock.Start();
         else
             clock.Stop();
+        ShowResult();
     }
 
     private void ClockTick(object? sender, EventArgs e)
@@ -320,6 +360,7 @@ public partial class ChessWindow : Window
             if (PromotionPanel.IsVisible)
                 CloseDialog();
             ClearSelection();
+            PublishLanResult();
             Refresh();
         }
         else
@@ -331,9 +372,22 @@ public partial class ChessWindow : Window
 
     private void OpenSetup(object sender, RoutedEventArgs e)
     {
+        if (lan is not null)
+        {
+            StartMatch(new Match(Variant.Standard));
+            return;
+        }
         StandardMode.IsChecked = match.Position.Variant == Variant.Standard;
         RandomMode.IsChecked = match.Position.Variant == Variant.Chess960;
         CrazyMode.IsChecked = match.Position.Variant == Variant.Crazyhouse;
+        ComputerMode.IsChecked = computer is not null;
+        LocalMode.IsChecked = computer is null;
+        if (computer is not null)
+        {
+            RatingField.Value = computer.Rating;
+            HumanWhite.IsChecked = computer.Human == Side.White;
+            HumanBlack.IsChecked = computer.Human == Side.Black;
+        }
         TimedGame.IsChecked = match.Control is not null;
         if (match.Control is { } control)
         {
@@ -349,6 +403,11 @@ public partial class ChessWindow : Window
 
     private void UpdateSetup(object sender, RoutedEventArgs e)
     {
+        ComputerFields.Visibility = ComputerMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ComputerHint.Text = SelectedVariant == Variant.Crazyhouse
+            ? "Crazyhouse uses Fairy-Stockfish. Variant ratings are approximate."
+            : "Ratings below 1400 are approximate.";
+        StartGameButton.Content = LanHostMode.IsChecked == true ? "Host game" : "Start game";
         TimerFields.Visibility = TimedGame.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SetupError.Text = "";
         ModeDescription.Text = SelectedVariant switch
@@ -372,7 +431,7 @@ public partial class ChessWindow : Window
             SetupError.Text = "";
     }
 
-    private void StartGame(object sender, RoutedEventArgs e)
+    private async void StartGame(object sender, RoutedEventArgs e)
     {
         TimeControl? control = null;
         if (TimedGame.IsChecked == true)
@@ -386,12 +445,21 @@ public partial class ChessWindow : Window
             control = new TimeControl(minutes, increment);
         }
 
-        match = new Match(SelectedVariant, control);
-        history.Clear();
-        flipped = false;
-        ClearSelection();
-        CloseDialog();
-        Refresh();
+        if (LanHostMode.IsChecked == true)
+        {
+            Variant variant = SelectedVariant;
+            CloseDialog();
+            OpenLan(new ChessInvite(variant, control, variant == Variant.Chess960 ? Random.Shared.Next(960) : null));
+        }
+        else if (ComputerMode.IsChecked == true)
+        {
+            await StartComputerAsync(SelectedVariant, control);
+        }
+        else
+        {
+            CloseDialog();
+            StartMatch(new Match(SelectedVariant, control));
+        }
     }
 
     private void OpenBoardSettings(object sender, RoutedEventArgs e)
@@ -411,8 +479,11 @@ public partial class ChessWindow : Window
         preferences.ShowLegalMoves = LegalMovesOption.IsChecked == true;
         preferences.HighlightLastMove = LastMoveOption.IsChecked == true;
         preferences.AutoFlipBoard = AutoFlipOption.IsChecked == true;
-        if (preferences.AutoFlipBoard)
+        if (preferences.AutoFlipBoard && lan is null && computer is null)
+        {
+            ClearMoveAnimations();
             flipped = match.Position.Turn == Side.Black;
+        }
         bool saved = preferences.Save();
         CloseDialog();
         Refresh();
@@ -425,6 +496,7 @@ public partial class ChessWindow : Window
 
     private void FlipBoard(object sender, RoutedEventArgs e)
     {
+        ClearMoveAnimations();
         flipped = !flipped;
         RenderSelection();
     }
@@ -434,13 +506,18 @@ public partial class ChessWindow : Window
         match.TogglePause();
         ClearSelection();
         Refresh();
+        QueueComputer();
     }
 
     private void RequestDraw(object sender, RoutedEventArgs e) => RequestConfirmation(
         "End the game in a draw?", "Both players should agree before ending the match.", "Confirm draw", match.AgreeDraw);
 
-    private void RequestResign(object sender, RoutedEventArgs e) => RequestConfirmation(
-        $"{match.Position.Turn} resigns?", $"{Position.Opposite(match.Position.Turn)} will win this match.", "Resign", match.Resign);
+    private void RequestResign(object sender, RoutedEventArgs e)
+    {
+        Side resigning = lan is not null ? LanSide : computer?.Human ?? match.Position.Turn;
+        RequestConfirmation($"{resigning} resigns?", $"{Position.Opposite(resigning)} will win this match.",
+            "Resign", () => Resign(resigning));
+    }
 
     private void RequestConfirmation(string title, string description, string label, Action action)
     {
@@ -470,8 +547,9 @@ public partial class ChessWindow : Window
 
     private void CloseDialog()
     {
+        preparingEngine?.Cancel();
         DialogShade.Visibility = SetupPanel.Visibility = BoardSettingsPanel.Visibility =
-            PromotionPanel.Visibility = ConfirmPanel.Visibility = Visibility.Collapsed;
+            PromotionPanel.Visibility = ConfirmPanel.Visibility = ResultPanel.Visibility = Visibility.Collapsed;
         Workspace.IsEnabled = true;
         confirmAction = null;
         if (previousFocus is not null)
@@ -479,14 +557,18 @@ public partial class ChessWindow : Window
         previousFocus = null;
     }
 
-    private void CancelDialog(object sender, RoutedEventArgs e) => CloseDialog();
+    private void CancelDialog(object sender, RoutedEventArgs e)
+    {
+        CloseDialog();
+        ShowResult();
+    }
 
     private void OnWindowKey(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
         {
             if (DialogShade.IsVisible)
-                CloseDialog();
+                CancelDialog(sender, e);
             else
             {
                 ClearSelection();

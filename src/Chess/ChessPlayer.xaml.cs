@@ -53,7 +53,7 @@ public partial class ChessPlayer : UserControl
 
     internal event Action<Side, Kind>? PocketClicked;
 
-    internal void ShowPlayer(Side player, Match match, Kind selectedDrop)
+    internal void ShowPlayer(Side player, Match match, Kind selectedDrop, bool allowInput)
     {
         side = player;
         PlayerName.Text = side.ToString();
@@ -72,7 +72,7 @@ public partial class ChessPlayer : UserControl
                 int count = match.Position.PocketCount(side, kind);
                 pocketIcons[i].Source = PieceArt.For(kind, side);
                 pocketCounts[i].Text = count.ToString();
-                button.IsEnabled = active && count != 0 && match.Legal.Any(move => move.Drop == kind);
+                button.IsEnabled = allowInput && active && count != 0 && match.Legal.Any(move => move.Drop == kind);
                 button.BorderBrush = active && selectedDrop == kind ? ActiveClock : IdleEdge;
                 AutomationProperties.SetName(button, $"{side} {kind} reserve, {count} available");
                 button.ToolTip = count == 1 ? $"Drop {side.ToString().ToLowerInvariant()} {kind.ToString().ToLowerInvariant()}" :

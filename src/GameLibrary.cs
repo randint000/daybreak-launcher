@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
+using Daybreak.Checkers;
 using Daybreak.Chess;
 
 namespace Daybreak;
@@ -13,7 +14,9 @@ internal static class GameLibrary
 {
     public static IReadOnlyList<GameEntry> Entries { get; } =
     [
-        new("Chess", "Local multiplayer", "Play Standard, Chess960, or Crazyhouse with a friend on the same board.",
-            PieceArt.For(Kind.Knight, Side.White), () => new ChessWindow())
+        new("Chess", "Local · LAN · Computer", "Play Standard, Chess960, or Crazyhouse with a friend or a chess engine.",
+            PieceArt.For(Kind.Knight, Side.White), () => new ChessWindow()),
+        new("Checkers", "Local · LAN", "Jump, capture, and crown your pieces in classic checkers for two players.",
+            CheckerArt.For(Checker.RedKing), () => new CheckersWindow())
     ];
 }
