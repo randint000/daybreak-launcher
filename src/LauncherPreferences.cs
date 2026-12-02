@@ -13,10 +13,6 @@ internal sealed class LauncherPreferences
     public static LauncherPreferences Current { get; } = Load();
 
     public bool HideLauncherWhilePlaying { get; set; }
-    public bool ShowCoordinates { get; set; } = true;
-    public bool ShowLegalMoves { get; set; } = true;
-    public bool HighlightLastMove { get; set; } = true;
-    public bool AutoFlipBoard { get; set; }
 
     public bool Save()
     {

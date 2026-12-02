@@ -4,10 +4,18 @@
         xmlns:local="clr-namespace:Daybreak"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Daybreak" Icon="Assets/Daybreak.ico"
-        Width="1120" Height="690" MinWidth="730" MinHeight="485"
+        Width="1120" Height="690" MinWidth="730" MinHeight="520"
         WindowStartupLocation="CenterScreen" WindowStyle="None" UseLayoutRounding="True"
         Background="{StaticResource AppBackground}" Foreground="{StaticResource BodyText}"
         FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style x:Key="FilterChip" TargetType="RadioButton" BasedOn="{StaticResource Pill}">
+            <Setter Property="GroupName" Value="GameCategory" />
+            <Setter Property="Padding" Value="7,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+        </Style>
+    </Window.Resources>
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="48" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="8" />
     </shell:WindowChrome.WindowChrome>
@@ -36,18 +44,82 @@
 
             <Grid x:Name="LibraryPanel" Grid.Row="1" Margin="23,1,23,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="235" />
+                    <ColumnDefinition Width="284" />
                     <ColumnDefinition Width="16" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Border Style="{StaticResource Panel}" Padding="15">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="Your games" FontSize="16" FontWeight="SemiBold"
-                                   Margin="5,2,0,16" />
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,9">
+                            <TextBlock Text="Game library" FontSize="18" FontWeight="SemiBold" Margin="0,1,0,10" />
+                            <Grid Margin="0,0,0,10">
+                                <TextBox x:Name="SearchBox" AutomationProperties.Name="Search games"
+                                         Background="#111118" BorderBrush="#464556" Foreground="{StaticResource BodyText}"
+                                         CaretBrush="{StaticResource Accent}" FontSize="13" MinHeight="32" Padding="9,4"
+                                         VerticalContentAlignment="Center" TextChanged="FiltersChanged" />
+                                <TextBlock Text="Search games" Foreground="{StaticResource MutedText}" FontSize="13"
+                                           Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <WrapPanel>
+                                <RadioButton Content="All" x:Name="AllFilter" IsChecked="True"
+                                             Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
+                                <RadioButton Content="Board" Tag="Board" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
+                                <RadioButton Content="Cards" Tag="Cards" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
+                                <RadioButton Content="Sports" Tag="Sports" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
+                                <RadioButton Content="Arcade" Tag="Arcade" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
+                                <RadioButton Content="Puzzles" Tag="Puzzles" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
+                                <RadioButton Content="Bonus" Tag="Bonus" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
+                                <RadioButton Content="Installed" Tag="Installed" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
+                            </WrapPanel>
+                            <TextBlock x:Name="GameCount" Foreground="{StaticResource MutedText}" Margin="1,4,0,0"
+                                       FontSize="12" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
                         <Button DockPanel.Dock="Bottom" Content="+ Add game" Click="AddExternal"
                                 Style="{StaticResource Action}" Margin="0,7,0,0" />
                         <ListBox x:Name="GameList" Background="Transparent" BorderThickness="0" Padding="0"
-                                 SelectionChanged="SelectGame" MouseDoubleClick="PlaySelected">
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="Games" SelectionChanged="SelectGame"
+                                 MouseDoubleClick="PlaySelected" KeyDown="GameListKeyDown">
+                            <ListBox.Resources>
+                                <Style TargetType="ScrollBar">
+                                    <Setter Property="Width" Value="11" />
+                                    <Setter Property="Margin" Value="4,0,0,0" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ScrollBar">
+                                                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                                    <Track.DecreaseRepeatButton>
+                                                        <RepeatButton Command="ScrollBar.PageUpCommand" Focusable="False" Opacity="0" />
+                                                    </Track.DecreaseRepeatButton>
+                                                    <Track.Thumb>
+                                                        <Thumb MinHeight="20">
+                                                            <Thumb.Template>
+                                                                <ControlTemplate TargetType="Thumb">
+                                                                    <Border Background="#524C5B" CornerRadius="4" Margin="2,0,1,0" />
+                                                                </ControlTemplate>
+                                                            </Thumb.Template>
+                                                        </Thumb>
+                                                    </Track.Thumb>
+                                                    <Track.IncreaseRepeatButton>
+                                                        <RepeatButton Command="ScrollBar.PageDownCommand" Focusable="False" Opacity="0" />
+                                                    </Track.IncreaseRepeatButton>
+                                                </Track>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.Resources>
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -80,13 +152,11 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel>
-                                        <Border DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="6" Background="#425343">
-                                            <Image Source="{Binding Artwork}" Margin="2" />
-                                        </Border>
+                                        <Image DockPanel.Dock="Left" Width="37" Height="37" Source="{Binding Artwork}" />
                                         <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
                                                        TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Category}" FontSize="12"
+                                            <TextBlock Text="{Binding ListSubtitle}" FontSize="12" TextTrimming="CharacterEllipsis"
                                                        Foreground="{StaticResource MutedText}" />
                                         </StackPanel>
                                     </DockPanel>
@@ -112,22 +182,36 @@
                             </LinearGradientBrush>
                         </Border.Background>
                     </Border>
-                    <StackPanel Margin="31,24,27,28" VerticalAlignment="Bottom">
-                        <Image Source="{Binding Artwork}" Width="60" Height="60" HorizontalAlignment="Left"
-                               Margin="-5,0,0,1" />
-                        <TextBlock Text="{Binding Title}" FontSize="57" FontWeight="Bold" LineHeight="62" TextTrimming="CharacterEllipsis"
-                                   LineStackingStrategy="BlockLineHeight" />
-                        <TextBlock Text="{Binding Description}" Foreground="#EAE3E8" FontSize="15" TextWrapping="Wrap"
-                                   Margin="0,6,0,20" />
-                        <WrapPanel>
-                            <Button Style="{StaticResource PrimaryAction}" Content="Play" Width="132" MinHeight="42"
-                                    Click="PlaySelected" />
-                            <Button x:Name="RemoveExternalButton" Style="{StaticResource Action}" Content="Remove shortcut"
-                                    Visibility="Collapsed" Margin="8,0,0,0" Click="RemoveExternal" />
-                        </WrapPanel>
-                        <TextBlock x:Name="LaunchStatus" Foreground="{StaticResource Accent}" Margin="0,8,0,0"
-                                   TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
-                    </StackPanel>
+                    <ScrollViewer Margin="29,24,23,25" VerticalAlignment="Bottom" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <StackPanel x:Name="SelectedDetails">
+                                <Image Source="{Binding Artwork}" Width="54" Height="54" HorizontalAlignment="Left"
+                                       Margin="0,0,0,12" />
+                                <TextBlock x:Name="PublisherLabel" Foreground="#FFD1B8" FontSize="13" FontWeight="SemiBold"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Title}" FontSize="43" FontWeight="Bold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Description}" Foreground="#F5E9EE" FontSize="15" TextWrapping="Wrap"
+                                           MaxWidth="510" HorizontalAlignment="Left" Margin="0,5,0,17" />
+                                <WrapPanel>
+                                    <Button x:Name="PlayButton" Style="{StaticResource PrimaryAction}" MinWidth="125"
+                                            MinHeight="42" Margin="0,0,8,5" Click="PlaySelected" />
+                                    <Button x:Name="SourceButton" Style="{StaticResource Action}" Content="Official release"
+                                            MinHeight="42" Margin="0,0,8,5" Click="OpenGameSource" />
+                                    <Button x:Name="LocalPlayButton" Style="{StaticResource Action}" Content="Same-screen play"
+                                            MinHeight="42" Margin="0,0,8,5" Click="OpenLocalPlay" />
+                                    <Button x:Name="RemoveExternalButton" Style="{StaticResource Action}" Content="Remove shortcut"
+                                            MinHeight="42" Margin="0,0,8,5" Click="RemoveExternal" />
+                                </WrapPanel>
+                            </StackPanel>
+                            <StackPanel x:Name="EmptyDetails" Visibility="Collapsed">
+                                <TextBlock Text="No games found" FontSize="34" FontWeight="Bold" TextWrapping="Wrap" />
+                                <TextBlock Text="Try another search or choose a different category."
+                                           Foreground="#F5E9EE" FontSize="15" Margin="0,5,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <TextBlock x:Name="LaunchStatus" Foreground="{StaticResource Accent}" Margin="0,6,0,0"
+                                       TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </Grid>
 
@@ -136,7 +220,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="640" HorizontalAlignment="Left">
                         <TextBlock Text="Launcher settings" FontSize="28" FontWeight="Bold" Margin="0,0,0,22" />
-                        <CheckBox x:Name="HideLauncherOption" Content="Hide the library while a game is open"
+                        <CheckBox x:Name="HideLauncherOption" Content="Hide the library while a Windows game is open"
                                   Style="{StaticResource SettingCheck}" Click="SaveSettings" />
                         <TextBlock Text="The library returns when you close the game."
                                    Foreground="{StaticResource MutedText}" Margin="0,0,0,24" TextWrapping="Wrap" />

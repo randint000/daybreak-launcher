@@ -7,15 +7,19 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 
 namespace Daybreak;
 
 public partial class MainWindow : Window
 {
-    private readonly Dictionary<GameEntry, Window> openGames = new();
     private readonly ObservableCollection<GameEntry> entries = new(GameLibrary.Entries);
     private readonly List<ExternalGame> externalGames = ExternalGames.Load();
+    private ICollectionView? libraryView;
+    private GameCategory? category;
+    private string search = "";
     private bool closing;
 
     public MainWindow()
@@ -24,8 +28,14 @@ public partial class MainWindow : Window
         VersionLabel.Text = $"v{typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
         foreach (ExternalGame game in externalGames)
             entries.Add(GameLibrary.ForExternal(game));
-        GameList.ItemsSource = entries;
-        GameList.SelectedIndex = 0;
+        libraryView = CollectionViewSource.GetDefaultView(entries);
+        libraryView.SortDescriptions.Add(new SortDescription(nameof(GameEntry.LibraryOrder), ListSortDirection.Ascending));
+        libraryView.SortDescriptions.Add(new SortDescription(nameof(GameEntry.Title), ListSortDirection.Ascending));
+        libraryView.Filter = Matches;
+        GameList.ItemsSource = libraryView;
+        GameList.SelectedItem = entries.First(game => game.Title == "Chess");
+        GameList.ScrollIntoView(GameList.SelectedItem);
+        UpdateGameCount();
         HideLauncherOption.IsChecked = LauncherPreferences.Current.HideLauncherWhilePlaying;
         RefreshShortcut();
     }
@@ -49,16 +59,68 @@ public partial class MainWindow : Window
 
     private void SelectGame(object sender, RoutedEventArgs e)
     {
-        Featured.DataContext = GameList.SelectedItem;
-        RemoveExternalButton.Visibility = GameList.SelectedItem is GameEntry { External: not null }
-            ? Visibility.Visible : Visibility.Collapsed;
+        var game = GameList.SelectedItem as GameEntry;
+        Featured.DataContext = game;
+        SelectedDetails.Visibility = game is null ? Visibility.Collapsed : Visibility.Visible;
+        EmptyDetails.Visibility = game is null ? Visibility.Visible : Visibility.Collapsed;
+        if (game is not null)
+        {
+            PublisherLabel.Text = game.Similar ? $"{game.Publisher}  ·  Similar game" : game.Publisher;
+            PlayButton.Content = game.External is not null || game.PrepareExecutable is not null ? "Play" : "Play online";
+            SourceButton.Visibility = game.DesktopPage is not null || game.PrepareExecutable is not null
+                ? Visibility.Visible : Visibility.Collapsed;
+            SourceButton.Content = game.DesktopPage is not null ? "Desktop download" : "Official release";
+            LocalPlayButton.Visibility = game.LocalPlayPage is not null ? Visibility.Visible : Visibility.Collapsed;
+            RemoveExternalButton.Visibility = game.External is not null ? Visibility.Visible : Visibility.Collapsed;
+        }
         ShowLaunchStatus("");
+    }
+
+    private void FiltersChanged(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton filter)
+            category = Enum.TryParse(filter.Tag as string, out GameCategory selected) ? selected : null;
+        if (libraryView is null)
+            return;
+
+        search = SearchBox.Text.Trim();
+        GameEntry? previous = GameList.SelectedItem as GameEntry;
+        libraryView.Refresh();
+        if (previous is not null && GameList.Items.Contains(previous))
+            GameList.SelectedItem = previous;
+        else
+            GameList.SelectedIndex = 0;
+
+        if (GameList.SelectedItem is { } current)
+            GameList.ScrollIntoView(current);
+        UpdateGameCount();
+    }
+
+    private bool Matches(object item) => item is GameEntry game &&
+        (category is null || category == game.Category) &&
+        (game.Title.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+         game.Publisher.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+         game.Description.Contains(search, StringComparison.OrdinalIgnoreCase));
+
+    private void UpdateGameCount()
+    {
+        int count = GameList.Items.Count;
+        GameCount.Text = count == 1 ? "1 game" : $"{count} games";
+    }
+
+    private void GameListKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+            return;
+
+        PlaySelected(sender, e);
+        e.Handled = true;
     }
 
     private void PlaySelected(object sender, RoutedEventArgs e)
     {
         if (e is MouseButtonEventArgs mouse &&
-            System.Windows.Controls.ItemsControl.ContainerFromElement(GameList, (DependencyObject)mouse.OriginalSource) is null)
+            ItemsControl.ContainerFromElement(GameList, (DependencyObject)mouse.OriginalSource) is null)
             return;
         if (GameList.SelectedItem is not GameEntry game)
             return;
@@ -74,29 +136,38 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (openGames.TryGetValue(game, out Window? existing))
+        if (game.Website is { } website)
+            OpenWebsite(website);
+    }
+
+    private void OpenGameSource(object sender, RoutedEventArgs e)
+    {
+        if (GameList.SelectedItem is GameEntry game && (game.DesktopPage ?? game.Website) is { } website)
+            OpenWebsite(website);
+    }
+
+    private void OpenLocalPlay(object sender, RoutedEventArgs e)
+    {
+        if (GameList.SelectedItem is GameEntry { LocalPlayPage: { } website })
+            OpenWebsite(website);
+    }
+
+    private void OpenWebsite(string website)
+    {
+        if (!Uri.TryCreate(website, UriKind.Absolute, out Uri? address) || address.Scheme != Uri.UriSchemeHttps)
         {
-            if (existing.WindowState == WindowState.Minimized)
-                existing.WindowState = WindowState.Normal;
-            existing.Activate();
+            ShowLaunchStatus("This game has an invalid web address.");
             return;
         }
-
-        if (game.OpenWindow?.Invoke() is not { } window)
-            return;
-        openGames.Add(game, window);
-        window.Closed += (_, _) =>
+        try
         {
-            openGames.Remove(game);
-            if (!closing && !IsVisible)
-            {
-                Show();
-                Activate();
-            }
-        };
-        window.Show();
-        if (LauncherPreferences.Current.HideLauncherWhilePlaying)
-            Hide();
+            using Process? browser = Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true });
+            ShowLaunchStatus("");
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            ShowLaunchStatus($"Could not open the browser. {ex.Message}");
+        }
     }
 
     private async void LaunchExecutable(string title, string executable)
@@ -138,7 +209,7 @@ public partial class MainWindow : Window
             string.Equals(entry.External?.Path, shortcut.Path, StringComparison.OrdinalIgnoreCase));
         if (existing is not null)
         {
-            GameList.SelectedItem = existing;
+            SelectShortcut(existing);
             ShowLaunchStatus("This game is already in your library.");
             return;
         }
@@ -147,8 +218,16 @@ public partial class MainWindow : Window
         externalGames.Add(shortcut);
         GameEntry entry = GameLibrary.ForExternal(shortcut);
         entries.Add(entry);
+        SelectShortcut(entry);
+    }
+
+    private void SelectShortcut(GameEntry entry)
+    {
+        SearchBox.Clear();
+        AllFilter.IsChecked = true;
         GameList.SelectedItem = entry;
         GameList.ScrollIntoView(entry);
+        UpdateGameCount();
     }
 
     private void RemoveExternal(object sender, RoutedEventArgs e)
@@ -156,9 +235,10 @@ public partial class MainWindow : Window
         if (GameList.SelectedItem is not GameEntry { External: { } shortcut } selected ||
             !SaveExternal(externalGames.Where(game => game != shortcut)))
             return;
-        GameList.SelectedIndex = 0;
         externalGames.Remove(shortcut);
         entries.Remove(selected);
+        GameList.SelectedIndex = 0;
+        UpdateGameCount();
     }
 
     private bool SaveExternal(IEnumerable<ExternalGame> games)

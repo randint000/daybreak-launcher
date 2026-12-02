@@ -1,16 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/Chess/Position.cs" Link="Position.cs" />
-    <Compile Include="../src/Chess/Position.EngineNotation.cs" Link="Position.EngineNotation.cs" />
-    <Compile Include="../src/Chess/Match.cs" Link="Match.cs" />
-    <Compile Include="../src/Chess/EngineOpponent.cs" Link="EngineOpponent.cs" />
-    <Compile Include="../src/Checkers/CheckersMatch.cs" Link="CheckersMatch.cs" />
-    <Compile Include="../src/Checkers/CheckersComputer.cs" Link="CheckersComputer.cs" />
-    <Compile Include="../src/Lan/LanPeer.cs" Link="LanPeer.cs" />
+    <Compile Include="../src/GameCatalog.cs" Link="GameCatalog.cs" />
   </ItemGroup>
 </Project>
