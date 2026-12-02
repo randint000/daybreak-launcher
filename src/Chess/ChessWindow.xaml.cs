@@ -405,8 +405,8 @@ public partial class ChessWindow : Window
     {
         ComputerFields.Visibility = ComputerMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ComputerHint.Text = SelectedVariant == Variant.Crazyhouse
-            ? "Crazyhouse uses Fairy-Stockfish. Variant ratings are approximate."
-            : "Ratings below 1400 are approximate.";
+            ? "Fairy-Stockfish plays Crazyhouse. 3000 uses full strength."
+            : "3000 uses full Stockfish strength. Ratings below 1400 are approximate.";
         StartGameButton.Content = LanHostMode.IsChecked == true ? "Host game" : "Start game";
         TimerFields.Visibility = TimedGame.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SetupError.Text = "";

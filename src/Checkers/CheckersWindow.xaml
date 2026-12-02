@@ -70,6 +70,16 @@
                             </Grid>
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Bottom">
+                            <UniformGrid x:Name="DifficultyButtons" Columns="3" Margin="0,0,-6,6">
+                                <RadioButton GroupName="CheckersDifficulty" Content="Easy" Tag="Easy" Style="{StaticResource Pill}"
+                                             Padding="3,6" Margin="0,0,6,0" />
+                                <RadioButton x:Name="DefaultDifficulty" GroupName="CheckersDifficulty" Content="Normal" Tag="Normal"
+                                             IsChecked="True" Style="{StaticResource Pill}" Padding="3,6" Margin="0,0,6,0" />
+                                <RadioButton GroupName="CheckersDifficulty" Content="Hard" Tag="Hard" Style="{StaticResource Pill}"
+                                             Padding="3,6" Margin="0,0,6,0" />
+                            </UniformGrid>
+                            <Button x:Name="ComputerButton" Content="Play computer" Style="{StaticResource Action}"
+                                    Click="NewComputer" Margin="0,0,0,11" />
                             <UniformGrid Columns="2" Margin="0,0,-6,7">
                                 <Button x:Name="HostButton" Content="Host LAN" Style="{StaticResource Action}"
                                         Margin="0,0,6,0" Click="HostLan" />

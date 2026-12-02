@@ -15,8 +15,8 @@ internal readonly record struct CheckersResult(Team? Winner, string Reason);
 
 internal sealed class CheckersMatch
 {
-    private readonly Checker[] board;
-    private readonly Dictionary<string, int> repetitions = new();
+    private Checker[] board;
+    private Dictionary<string, int> repetitions = new();
     private int quietTurns;
 
     public CheckersMatch() : this(OpeningBoard(), Team.Red) { }
@@ -36,6 +36,14 @@ internal sealed class CheckersMatch
     public IReadOnlyList<CheckersMove> Legal { get; private set; }
     public CheckersResult? Result { get; private set; }
     public Checker this[int square] => board[square];
+
+    internal CheckersMatch Fork()
+    {
+        var copy = (CheckersMatch)MemberwiseClone();
+        copy.board = (Checker[])board.Clone();
+        copy.repetitions = new Dictionary<string, int>(repetitions);
+        return copy;
+    }
     public int Count(Team team) => board.Count(checker => checker != Checker.Empty && ColorOf(checker) == team);
     public static Team Opposite(Team team) => team == Team.Red ? Team.Ivory : Team.Red;
     public static Team ColorOf(Checker checker) => checker is Checker.RedMan or Checker.RedKing ? Team.Red : Team.Ivory;

@@ -1,0 +1,27 @@
+<Window x:Class="Daybreak.ExternalGameDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Add a game" Icon="Assets/Daybreak.ico" Width="550" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{StaticResource AppBackground}" Foreground="{StaticResource BodyText}" FontFamily="Segoe UI">
+    <StackPanel Margin="24">
+        <TextBlock Text="Add a game" FontSize="25" FontWeight="Bold" />
+        <TextBlock Text="Choose an installed game's executable or paste its full file path."
+                   Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,7,0,19" />
+        <TextBlock Text="Executable path" FontWeight="SemiBold" Margin="0,0,0,5" />
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Browse…" Style="{StaticResource Action}" Margin="8,0,0,0"
+                    Click="Browse" />
+            <TextBox x:Name="PathBox" Style="{StaticResource NumberField}" MaxLength="0"
+                     AutomationProperties.Name="Executable path" />
+        </DockPanel>
+        <TextBlock Text="Display name (optional)" FontWeight="SemiBold" Margin="0,14,0,5" />
+        <TextBox x:Name="NameBox" Style="{StaticResource NumberField}" MaxLength="80"
+                 AutomationProperties.Name="Display name" />
+        <TextBlock x:Name="Status" Foreground="{StaticResource Accent}" TextWrapping="Wrap" Margin="0,11,0,0" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" IsCancel="True" Style="{StaticResource Action}" Margin="0,0,8,0" />
+            <Button Content="Add game" IsDefault="True" Style="{StaticResource PrimaryAction}" Click="Add" />
+        </StackPanel>
+    </StackPanel>
+</Window>

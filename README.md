@@ -1,8 +1,8 @@
 # Daybreak
 
-Daybreak is a native Windows game launcher with **Chess** and **Checkers**. Play on one computer or connect two computers on the same local network. Chess also has a single-player engine mode.
+Daybreak is a native Windows game launcher with **Chess**, **Checkers**, and **Golf**. Play against the computer, share a computer with a friend, or connect two computers over LAN. You can also add other Windows games to the library by executable path.
 
-Download `Daybreak.exe` for 64-bit Windows from the [latest release](../../releases/latest).
+Download **Daybreak-Offline-win-x64.zip** for 64-bit Windows and extract it to play with both chess engines offline. Keep the `engines` folder beside `Daybreak.exe`. The standalone `Daybreak.exe` is also available and downloads a missing engine on first use. [Latest release](../../releases/latest)
 
 ![Daybreak game library with Chess selected](docs/library.jpg)
 
@@ -26,7 +26,7 @@ Read more about [Chess960](https://www.chess.com/terms/chess960) and [Crazyhouse
 
 ### Computer opponent
 
-In **New game**, choose **Stockfish**, pick a side, and set the rating from **100 to 3000** in steps of 100. The game downloads and verifies the engine on first use. Standard and Chess960 use Stockfish 19. Crazyhouse uses Fairy-Stockfish 14. Levels below Stockfish's native rating range and the variant ratings are approximate. [Stockfish 19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19) · [Fairy-Stockfish 14](https://github.com/fairy-stockfish/Fairy-Stockfish/releases/tag/fairy_sf_14)
+In **New game**, choose **Stockfish**, pick a side, and set the rating from **100 to 3000** in steps of 100. **3000** runs the engine at full strength with a longer search. Standard and Chess960 use official Stockfish 19. Crazyhouse uses Fairy-Stockfish 14. The low and variant ratings are approximate. [Stockfish 19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19) · [Fairy-Stockfish 14](https://github.com/fairy-stockfish/Fairy-Stockfish/releases/tag/fairy_sf_14)
 
 Pieces slide to their new squares. A win shows the winner and the reason, with white or black confetti for the winning side. Motion follows Windows animation preferences.
 
@@ -34,15 +34,31 @@ Pieces slide to their new squares. A win shows the winner and the reason, with w
 
 Select **Checkers → Play** for English checkers with red and ivory pieces. Red moves first. Captures are mandatory, and a piece must keep jumping as long as it can. A piece is crowned when it reaches the far row. The player who runs out of legal moves loses. [World Checkers/Draughts Federation rules](https://wcdf.net/rules/rules_of_checkers_english.pdf)
 
-![Daybreak Checkers with a required capture](docs/checkers.png)
+To play alone, choose **Easy**, **Normal**, or **Hard**, then select **Play computer**. You play Red.
+
+![Daybreak Checkers in a match against the computer](docs/checkers.png)
+
+## Golf
+
+Play **Pine Bend**, **Saltwater Carry**, and **Ridge Loop**. Choose **Vs computer**, **New local**, or a LAN option. The lower total over three holes wins.
+
+1. Select one of ten clubs with **↑/↓** or **W/S**. Aim with **←/→** or **A/D**. You can also click the course to aim. The gold arrow shows the current club's full-power reach.
+2. Press **Enter** to lock your aim and start the moving power meter. Press **Enter** again to swing. The meter is blue until the brief orange full-power window.
+3. Account for the wind arrow and the ball's lie. Rough and sand reduce range, and putts travel farther on the green. Landing in water or out of bounds adds a penalty stroke and returns the ball to its previous position.
+
+![Golf at Pine Bend with the full-power aim arrow](docs/golf.png)
+
+## Add installed games
+
+Select **+ Add game** in the library, then **Browse** to an `.exe` or paste its full path. Optionally enter a display name. Select the new entry and click **Play**. **Remove shortcut** removes the library entry and keeps the installed game files.
 
 ## Play over LAN
 
 1. Connect both computers to the same local network and open the same game in Daybreak.
-2. In Chess, choose **New game → Host LAN**, configure the variant and clock, and select **Host game**. In Checkers, choose **Host LAN**. Select **Start hosting** and share the host IPv4 address, port, and six-digit code.
+2. In Chess, choose **New game → Host LAN**, configure the variant and clock, and select **Host game**. In Checkers or Golf, choose **Host LAN**. Select **Start hosting** and share the host IPv4 address, port, and six-digit code.
 3. On the other computer, choose **Join LAN**, enter those details, and connect. The host plays White in Chess and Red in Checkers.
 
-The default ports are **46828** for Chess and **46829** for Checkers. If Windows Firewall prompts on the host, allow Daybreak on the private network you are using.
+The default ports are **46828** for Chess, **46829** for Checkers, and **46830** for Golf. If Windows Firewall prompts on the host, allow Daybreak on the private network you are using.
 
 ### Settings
 

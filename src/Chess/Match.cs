@@ -18,6 +18,8 @@ internal sealed class Match
     private readonly TimeProvider time;
     private readonly TimeSpan[] remaining = new TimeSpan[2];
     private readonly List<string> notation = [];
+    private readonly List<string> engineMoves = [];
+    private readonly string initialFen;
     private readonly bool clockAuthority;
     private long timestamp;
 
@@ -31,6 +33,7 @@ internal sealed class Match
         this.clockAuthority = clockAuthority;
         Control = control;
         Position = Position.Start(variant, startNumber);
+        initialFen = Position.ToFen(0);
         Legal = Position.LegalMoves();
         repetitions[Position.RepetitionKey(Legal)] = 1;
         remaining[0] = remaining[1] = TimeSpan.FromMinutes(control?.Minutes ?? 0);
@@ -46,6 +49,8 @@ internal sealed class Match
     public bool Paused { get; private set; }
     public bool CanPlay => !Paused && Result is null;
     public TimeSpan Remaining(Side side) => remaining[(int)side];
+    public string EnginePosition() => engineMoves.Count == 0 ? $"position fen {initialFen}" :
+        $"position fen {initialFen} moves {string.Join(' ', engineMoves)}";
     public ClockState Snapshot() => new(remaining[0].Ticks, remaining[1].Ticks);
 
     public void UpdateClock()
@@ -96,6 +101,7 @@ internal sealed class Match
 
         Position previous = Position;
         string label = FormatMove(move);
+        engineMoves.Add(previous.ToUci(move));
         Position = previous.After(move);
         Legal = Position.LegalMoves();
         bool check = Position.IsInCheck(Position.Turn);

@@ -104,11 +104,17 @@ public partial class ChessWindow
             try
             {
                 await Task.Delay(180, request.Token);
-                int requested = opponent.Rating >= 2600 ? 1250 : 650;
+                int requested = opponent.Rating switch
+                {
+                    3000 => 3600,
+                    >= 2600 => 2300,
+                    >= 2000 => 1200,
+                    _ => 700
+                };
                 int budget = current.Control is null ? requested :
                     (int)Math.Clamp(current.Remaining(current.Position.Turn).TotalMilliseconds / 6, 60, requested);
                 Move move = await EngineOpponent.ChooseMoveAsync(opponent, current.Position, current.Legal,
-                    current.Notation.Count, budget, request.Token);
+                    current.Notation.Count, budget, request.Token, current.EnginePosition());
                 if (ReferenceEquals(computerTurn, request))
                 {
                     computerTurn = null;

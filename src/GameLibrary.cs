@@ -4,19 +4,43 @@ using System.Windows;
 using System.Windows.Media;
 using Daybreak.Checkers;
 using Daybreak.Chess;
+using Daybreak.Golf;
 
 namespace Daybreak;
 
 internal sealed record GameEntry(string Title, string Category, string Description, ImageSource Artwork,
-    Func<Window> OpenWindow);
+    Func<Window>? OpenWindow, ExternalGame? External = null);
 
 internal static class GameLibrary
 {
+    private static readonly ImageSource ExternalArtwork = DrawExternalArtwork();
+
     public static IReadOnlyList<GameEntry> Entries { get; } =
     [
         new("Chess", "Local · LAN · Computer", "Play Standard, Chess960, or Crazyhouse with a friend or a chess engine.",
             PieceArt.For(Kind.Knight, Side.White), () => new ChessWindow()),
-        new("Checkers", "Local · LAN", "Jump, capture, and crown your pieces in classic checkers for two players.",
-            CheckerArt.For(Checker.RedKing), () => new CheckersWindow())
+        new("Checkers", "Local · LAN · Computer", "Jump, capture, and crown your pieces against a friend or the computer.",
+            CheckerArt.For(Checker.RedKing), () => new CheckersWindow()),
+        new("Golf", "Local · LAN · Computer", "Play three holes with ten clubs, changing wind, and a timing-based swing.",
+            GolfBoard.Emblem, () => new GolfWindow())
     ];
+
+    public static GameEntry ForExternal(ExternalGame game) => new(game.Title, "Installed game",
+        game.Path, ExternalArtwork, null, game);
+
+    private static ImageSource DrawExternalArtwork()
+    {
+        var drawing = new DrawingGroup();
+        using (DrawingContext dc = drawing.Open())
+        {
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, 64, 64));
+            dc.DrawRoundedRectangle(Brushes.Transparent, new Pen(Brushes.PeachPuff, 4),
+                new Rect(13, 16, 36, 36), 5, 5);
+            dc.DrawGeometry(null, new Pen(Brushes.PeachPuff, 4),
+                Geometry.Parse("M30,37 L53,14 M41,14 H53 V26"));
+        }
+        var artwork = new DrawingImage(drawing);
+        artwork.Freeze();
+        return artwork;
+    }
 }

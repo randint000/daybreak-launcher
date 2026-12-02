@@ -32,6 +32,10 @@ internal static class EngineOpponent
     public static async Task<string> PrepareAsync(Variant variant, CancellationToken cancellation)
     {
         EngineAsset asset = variant == Variant.Crazyhouse ? Fairy : Stockfish;
+        string bundled = Path.Combine(AppContext.BaseDirectory, "engines", asset.FileName);
+        if (File.Exists(bundled) && await HasHashAsync(bundled, asset.BinaryHash, cancellation))
+            return bundled;
+
         string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Daybreak", "engines");
         Directory.CreateDirectory(directory);
@@ -97,7 +101,7 @@ internal static class EngineOpponent
     }
 
     public static async Task<Move> ChooseMoveAsync(ComputerOpponent opponent, Position position,
-        IReadOnlyList<Move> legal, int ply, int budget, CancellationToken cancellation)
+        IReadOnlyList<Move> legal, int ply, int budget, CancellationToken cancellation, string? positionCommand = null)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
@@ -119,8 +123,10 @@ internal static class EngineOpponent
         {
             await SendAsync(engine, "uci", token);
             await ReadUntilAsync(engine, "uciok", token);
-            await SendAsync(engine, "setoption name Threads value 1", token);
-            await SendAsync(engine, "setoption name Hash value 16", token);
+            int rating = opponent.Rating;
+            int threads = rating >= 2400 ? Math.Clamp(Environment.ProcessorCount / 2, 1, 4) : 1;
+            await SendAsync(engine, $"setoption name Threads value {threads}", token);
+            await SendAsync(engine, $"setoption name Hash value {(rating >= 2400 ? 64 : 16)}", token);
             bool fairy = position.Variant == Variant.Crazyhouse;
             if (fairy)
                 await SendAsync(engine, "setoption name UCI_Variant value crazyhouse", token);
@@ -129,8 +135,12 @@ internal static class EngineOpponent
 
             int minimum = fairy ? 500 : 1320;
             int maximum = fairy ? 2850 : 3190;
-            int rating = opponent.Rating;
-            if (rating >= minimum && rating <= maximum)
+            if (rating >= 3000)
+            {
+                await SendAsync(engine, "setoption name UCI_LimitStrength value false", token);
+                await SendAsync(engine, "setoption name Skill Level value 20", token);
+            }
+            else if (rating >= minimum && rating <= maximum)
             {
                 await SendAsync(engine, "setoption name UCI_LimitStrength value true", token);
                 await SendAsync(engine, $"setoption name UCI_Elo value {rating}", token);
@@ -141,7 +151,7 @@ internal static class EngineOpponent
             }
             await SendAsync(engine, "isready", token);
             await ReadUntilAsync(engine, "readyok", token);
-            await SendAsync(engine, $"position fen {position.ToFen(ply)}", token);
+            await SendAsync(engine, positionCommand ?? $"position fen {position.ToFen(ply)}", token);
             string depth = rating < minimum ? $" depth {2 + rating * 5 / minimum}" : "";
             await SendAsync(engine, $"go movetime {budget}{depth}", token);
             string answer = await ReadUntilAsync(engine, "bestmove ", token);

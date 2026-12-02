@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -26,6 +28,8 @@ public partial class CheckersWindow : Window
     private bool waiting;
     private bool flipped;
     private int? selection;
+    private CheckersDifficulty? computer;
+    private CancellationTokenSource? thinking;
 
     public CheckersWindow()
     {
@@ -56,13 +60,14 @@ public partial class CheckersWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        thinking?.Cancel();
         lan?.Dispose();
         base.OnClosed(e);
     }
 
     private int SquareAt(int visual) => flipped ? visual / 8 * 8 + 7 - visual % 8 : (7 - visual / 8) * 8 + visual % 8;
     private Team MySide => lan?.IsHost == true ? Team.Red : Team.Ivory;
-    private bool CanChoose => match.Result is null && !waiting &&
+    private bool CanChoose => match.Result is null && !waiting && (computer is null || match.Turn == Team.Red) &&
         (lan is null || lan.Active && match.Turn == MySide);
 
     private void Choose(int square)
@@ -89,6 +94,7 @@ public partial class CheckersWindow : Window
             selection = selection != square && match.Legal.Any(move => move.From == square) ? square : null;
         }
         Render();
+        QueueComputer();
     }
 
     private void Apply(CheckersMove move)
@@ -142,8 +148,49 @@ public partial class CheckersWindow : Window
         Render();
     }
 
+    private void NewComputer(object sender, RoutedEventArgs e)
+    {
+        RadioButton option = DifficultyButtons.Children.OfType<RadioButton>().FirstOrDefault(item => item.IsChecked == true)
+            ?? DefaultDifficulty;
+        Reset();
+        computer = Enum.Parse<CheckersDifficulty>((string)option.Tag);
+        Render();
+    }
+
+    private void QueueComputer()
+    {
+        if (computer is not { } difficulty || thinking is not null || match.Turn != Team.Ivory || match.Result is not null)
+            return;
+        thinking = new CancellationTokenSource();
+        _ = ComputerMoveAsync(match, difficulty, thinking);
+    }
+
+    private async Task ComputerMoveAsync(CheckersMatch game, CheckersDifficulty difficulty, CancellationTokenSource work)
+    {
+        using (work)
+        {
+            try
+            {
+                await Task.Delay(260, work.Token);
+                CheckersMatch snapshot = game.Fork();
+                CheckersMove move = await Task.Run(() => CheckersComputer.Choose(snapshot, difficulty, work.Token), work.Token);
+                if (!work.IsCancellationRequested && ReferenceEquals(game, match))
+                {
+                    thinking = null;
+                    Apply(move);
+                    Render();
+                    QueueComputer();
+                }
+            }
+            catch (OperationCanceledException) when (work.IsCancellationRequested) { }
+        }
+    }
+
     private void Reset()
     {
+        thinking?.Cancel();
+        thinking = null;
+        computer = null;
         lan?.Dispose();
         lan = null;
         disconnected = null;
@@ -171,10 +218,11 @@ public partial class CheckersWindow : Window
                 $"{name}, {CheckersMatch.ColorOf(checker)} {(CheckersMatch.IsKing(checker) ? "king" : "man")}");
         }
 
-        MatchType.Text = lan is null ? "Local two-player" : $"LAN · You play {MySide}";
+        MatchType.Text = lan is not null ? $"LAN · You play {MySide}" :
+            computer is { } level ? $"Computer · {level} · You play Red" : "Local two-player";
         RedCount.Text = $"{match.Count(Team.Red)} pieces";
         IvoryCount.Text = $"{match.Count(Team.Ivory)} pieces";
-        HostButton.IsEnabled = JoinButton.IsEnabled = lan is null;
+        HostButton.IsEnabled = JoinButton.IsEnabled = ComputerButton.IsEnabled = DifficultyButtons.IsEnabled = lan is null;
         NewGame.Content = lan is null ? "New local game" : "Leave LAN game";
         if (match.Result is { } result)
         {
@@ -188,7 +236,7 @@ public partial class CheckersWindow : Window
         }
         else
         {
-            TurnLabel.Text = $"{match.Turn} to move";
+            TurnLabel.Text = computer is not null && match.Turn == Team.Ivory ? "Computer is thinking…" : $"{match.Turn} to move";
             Hint.Text = waiting ? "Waiting for the host." : match.ContinueFrom is not null ? "Jump again with the same piece." :
                 match.Legal.Any(move => move.IsJump) ? "A capture is required." : "Move diagonally on the dark squares.";
         }

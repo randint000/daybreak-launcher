@@ -44,6 +44,8 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Top" Text="Your games" FontSize="16" FontWeight="SemiBold"
                                    Margin="5,2,0,16" />
+                        <Button DockPanel.Dock="Bottom" Content="+ Add game" Click="AddExternal"
+                                Style="{StaticResource Action}" Margin="0,7,0,0" />
                         <ListBox x:Name="GameList" Background="Transparent" BorderThickness="0" Padding="0"
                                  SelectionChanged="SelectGame" MouseDoubleClick="PlaySelected">
                             <ListBox.ItemContainerStyle>
@@ -77,16 +79,17 @@
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <Border Width="38" Height="38" CornerRadius="6" Background="#425343">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="6" Background="#425343">
                                             <Image Source="{Binding Artwork}" Margin="2" />
                                         </Border>
                                         <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding Category}" FontSize="12"
                                                        Foreground="{StaticResource MutedText}" />
                                         </StackPanel>
-                                    </StackPanel>
+                                    </DockPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
@@ -112,12 +115,18 @@
                     <StackPanel Margin="31,24,27,28" VerticalAlignment="Bottom">
                         <Image Source="{Binding Artwork}" Width="60" Height="60" HorizontalAlignment="Left"
                                Margin="-5,0,0,1" />
-                        <TextBlock Text="{Binding Title}" FontSize="57" FontWeight="Bold" LineHeight="62"
+                        <TextBlock Text="{Binding Title}" FontSize="57" FontWeight="Bold" LineHeight="62" TextTrimming="CharacterEllipsis"
                                    LineStackingStrategy="BlockLineHeight" />
                         <TextBlock Text="{Binding Description}" Foreground="#EAE3E8" FontSize="15" TextWrapping="Wrap"
                                    Margin="0,6,0,20" />
-                        <Button Style="{StaticResource PrimaryAction}" Content="Play" Width="132" MinHeight="42"
-                                HorizontalAlignment="Left" Click="PlaySelected" />
+                        <WrapPanel>
+                            <Button Style="{StaticResource PrimaryAction}" Content="Play" Width="132" MinHeight="42"
+                                    Click="PlaySelected" />
+                            <Button x:Name="RemoveExternalButton" Style="{StaticResource Action}" Content="Remove shortcut"
+                                    Visibility="Collapsed" Margin="8,0,0,0" Click="RemoveExternal" />
+                        </WrapPanel>
+                        <TextBlock x:Name="LaunchStatus" Foreground="{StaticResource Accent}" Margin="0,8,0,0"
+                                   TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
                 </Grid>
             </Grid>

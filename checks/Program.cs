@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Daybreak.Checkers;
 using Daybreak.Chess;
+using Daybreak.Golf;
 using Daybreak.Lan;
 
 static void Expect(bool condition, string description)
@@ -178,9 +179,46 @@ var crown = new CheckersMatch(crownBoard, Team.Red);
 Expect(crown.Play(new CheckersMove(Square("b6"), Square("d8"))) && crown[Square("d8")] == Checker.RedKing &&
        crown.Turn == Team.Ivory && crown.ContinueFrom is null, "Crowning ends a jumping turn in English checkers.");
 
+var computerCheckers = new CheckersMatch();
+foreach (CheckersDifficulty difficulty in Enum.GetValues<CheckersDifficulty>())
+{
+    CheckersMove move = CheckersComputer.Choose(computerCheckers.Fork(), difficulty, CancellationToken.None);
+    Expect(computerCheckers.Legal.Contains(move) && computerCheckers.Step == 0, $"Checkers {difficulty} selects a legal move.");
+}
+var forced = new CheckersMatch(chainBoard, Team.Red);
+CheckersMove forcedJump = CheckersComputer.Choose(forced.Fork(), CheckersDifficulty.Hard, CancellationToken.None);
+Expect(forcedJump == new CheckersMove(Square("c3"), Square("e5")) && forced.Step == 0,
+    "The checkers AI searches a forced jump through its complete capture chain.");
+
+Expect(GolfCourse.Clubs.Count == 10 && GolfCourse.Holes.Count == 3, "Golf exposes ten clubs and three holes.");
+Expect(GolfRound.Meter(1.25) == 1 && Math.Abs(GolfRound.Meter(.5) - GolfRound.Meter(2)) < .00001 &&
+       GolfRound.Meter(2.5) == 0, "Golf power meter peaks briefly and reverses.");
+GolfHole pine = GolfCourse.Holes[0];
+Expect(pine.Surface(pine.Tee) == Lie.Fairway && pine.Surface(pine.Pin) == Lie.Green &&
+       pine.Surface(new Yard(20, 20)) == Lie.Rough && pine.Surface(new Yard(237, 153)) == Lie.Water &&
+       pine.Surface(new Yard(317, 234)) == Lie.Sand && pine.Surface(new Yard(1, 1)) == Lie.OutOfBounds,
+    "Golf art areas have distinct playing surfaces.");
+GolfShot driver = new(0, 0, 1000);
+Expect(GolfRound.Aim(pine, new Wind(12, 0), pine.Tee, driver).X >
+       GolfRound.Aim(pine, new Wind(12, 1800), pine.Tee, driver).X, "Wind changes full-power landing distance.");
+Expect(GolfRound.Predict(pine, new Wind(15, 0), pine.Pin + new Yard(-10, 0), new GolfShot(9, 0, 333)).Holed,
+    "A correctly aligned putt drops in the cup.");
+var golf = new GolfRound(467);
+var golfGuest = new GolfRound(467);
+GolfShot badShot = new(0, 1800, 1000);
+Expect(golf.Play(badShot) == golfGuest.Play(badShot) && golf.Score(0, 0) == 2 && golf.Ball(0) == pine.Tee,
+    "An out-of-bounds shot adds a penalty and returns to the previous lie.");
+for (int turn = 0; !golf.Finished && turn <= 72; turn++)
+{
+    GolfShot shot = golf.ComputerShot();
+    Expect(golf.Play(shot) == golfGuest.Play(shot), "Golf's shared shot and wind yield identical results.");
+}
+Expect(golf.Finished && golfGuest.Finished && golf.HoleIndex == 2 && golf.Total(0) > 2 &&
+       golf.Total(1) > 0, "Golf advances across all holes and records both players' totals.");
+
 using (var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(12)))
 {
-    foreach (string game in new[] { "chess", "checkers" })
+    foreach (string game in new[] { "chess", "checkers", "golf" })
     {
         var portReady = new TaskCompletionSource<int>();
         string setup = """{"start":518}""";
@@ -211,6 +249,14 @@ using (var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(12)))
 if (args.Contains("--engines"))
 {
     using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+    var tactics = new Match(Variant.Standard);
+    Play(tactics, "f2f3", "e7e5", "g2g4");
+    string standardEngine = await EngineOpponent.PrepareAsync(Variant.Standard, cancellation.Token);
+    var full = new ComputerOpponent(3000, Side.White, standardEngine);
+    Move mateInOne = await EngineOpponent.ChooseMoveAsync(full, tactics.Position, tactics.Legal, tactics.Notation.Count,
+        1000, cancellation.Token, tactics.EnginePosition());
+    Expect(tactics.Play(mateInOne) && tactics.Result is { Winner: Side.Black, Reason: "Checkmate" },
+        "Full-strength official Stockfish finds the forcing mate with the real move history.");
     foreach ((Variant variant, int rating, Position position) in new[]
     {
         (Variant.Standard, 100, start),
@@ -221,6 +267,9 @@ if (args.Contains("--engines"))
     })
     {
         string engine = await EngineOpponent.PrepareAsync(variant, cancellation.Token);
+        if (args.Contains("--offline"))
+            Expect(Path.GetDirectoryName(engine) == Path.Combine(AppContext.BaseDirectory, "engines"),
+                "The offline distribution uses its bundled engine executable.");
         Move[] legal = position.LegalMoves();
         Move best = await EngineOpponent.ChooseMoveAsync(new ComputerOpponent(rating, Side.Black, engine), position,
             legal, 0, 225, cancellation.Token);
@@ -229,7 +278,7 @@ if (args.Contains("--engines"))
     }
 }
 
-Console.WriteLine("Passed chess rules, reference Chess960 positions, clocks, checkers, and LAN pairing and game data.");
+Console.WriteLine("Passed chess rules, reference Chess960 positions, clocks, checkers AI, golf rounds, and LAN pairing and game data.");
 
 file sealed class FakeTime : TimeProvider
 {
