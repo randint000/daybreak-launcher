@@ -4,9 +4,8 @@ using System.Linq;
 using Daybreak;
 
 var games = GameCatalog.Games;
-Require(games.Count >= 30, "The offline collection contains at least 30 titles.");
-Require(games.Select(game => game.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count() == games.Count,
-    "Each title appears once.");
+Require(games.Select(game => game.Title).SequenceEqual(["Chess", "Checkers", "Super Video Golf", "Blackjack"]),
+    "The offline catalog contains Chess, Checkers, Super Video Golf, and Blackjack.");
 Require(games.All(game => GameCatalog.EntryPath(game).StartsWith(
     Path.Combine(AppContext.BaseDirectory, "Games") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)),
     "Each entry resolves inside the included Games folder.");
@@ -19,8 +18,11 @@ if (args.Length == 1)
 {
     foreach (var game in games)
         Require(File.Exists(Path.Combine(args[0], "Games", game.Package, game.Entry)), $"Package contains {game.Title}.");
-    Require(File.Exists(Path.Combine(args[0], "Games", "trumpcards", "public", "index.html")),
-        "Package contains the built card game interface.");
+    var packaged = Directory.EnumerateDirectories(Path.Combine(args[0], "Games")).Select(Path.GetFileName);
+    Require(packaged.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(games.Select(game => game.Package)),
+        "The package contains exactly the four catalog games.");
+    Require(!File.Exists(Path.Combine(args[0], "Games", "wavde", "index.html")),
+        "Checkers is packaged without the upstream game collection.");
     Require(File.Exists(Path.Combine(args[0], "WebView2Runtime", "msedgewebview2.exe")), "Package contains the offline game runtime.");
 }
 Console.WriteLine($"Verified {games.Count} offline game entries.");

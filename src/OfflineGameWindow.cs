@@ -1,9 +1,5 @@
 using System;
-using System.Diagnostics;
 using System.IO;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Web.WebView2.Core;
@@ -22,8 +18,6 @@ internal sealed class OfflineGameWindow : Window
     };
     private readonly CatalogGame game;
     private readonly string path;
-    private readonly CancellationTokenSource closing = new();
-    private Process? service;
     private bool closed;
 
     internal OfflineGameWindow(CatalogGame game, string path)
@@ -49,18 +43,7 @@ internal sealed class OfflineGameWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         closed = true;
-        closing.Cancel();
         view.Dispose();
-        if (service is not null)
-        {
-            try
-            {
-                if (!service.HasExited)
-                    service.Kill();
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-            service.Dispose();
-        }
         base.OnClosed(e);
     }
 
@@ -85,27 +68,10 @@ internal sealed class OfflineGameWindow : Window
 
             CoreWebView2 core = view.CoreWebView2;
             string host = $"{game.Package}.daybreak.invalid";
-            Uri origin;
-            string address;
-            if (game.Kind == GameKind.CardService)
-            {
-                origin = await StartCards();
-                if (closed)
-                    return;
-                await core.AddScriptToExecuteOnDocumentCreatedAsync(
-                    "if (location.hostname === '127.0.0.1' && !localStorage.getItem('i18n_lang')) localStorage.setItem('i18n_lang', 'en');");
-                if (closed)
-                    return;
-                address = new Uri(origin, $"#/{game.Route}").AbsoluteUri;
-            }
-            else
-            {
-                core.SetVirtualHostNameToFolderMapping(host, GameCatalog.PackageDirectory(game),
-                    CoreWebView2HostResourceAccessKind.DenyCors);
-                origin = new Uri($"https://{host}/");
-                string relative = Path.GetRelativePath(GameCatalog.PackageDirectory(game), path).Replace('\\', '/');
-                address = new Uri(origin, relative).AbsoluteUri;
-            }
+            string directory = GameCatalog.PackageDirectory(game);
+            core.SetVirtualHostNameToFolderMapping(host, directory, CoreWebView2HostResourceAccessKind.DenyCors);
+            var origin = new Uri($"https://{host}/");
+            string relative = Path.GetRelativePath(directory, path).Replace('\\', '/');
             core.Settings.AreHostObjectsAllowed = false;
             core.Settings.IsWebMessageEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
@@ -139,64 +105,17 @@ internal sealed class OfflineGameWindow : Window
                     view.Visibility = Visibility.Hidden;
                 }
             };
-            core.Navigate(address);
+            core.Navigate(new Uri(origin, relative).AbsoluteUri);
 
             bool IsLocal(string address) => Uri.TryCreate(address, UriKind.Absolute, out Uri? uri) &&
                 (uri.Scheme is "data" or "blob" or "about" || origin.IsBaseOf(uri));
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException or
             UnauthorizedAccessException or System.Runtime.InteropServices.COMException or
-            System.ComponentModel.Win32Exception or OperationCanceledException)
+            System.ComponentModel.Win32Exception)
         {
             if (!closed)
                 status.Text = $"Could not open the offline game. {ex.Message}";
         }
-    }
-
-    private async Task<Uri> StartCards()
-    {
-        var start = new ProcessStartInfo(path)
-        {
-            WorkingDirectory = Path.GetDirectoryName(path)!,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardError = true
-        };
-        foreach (string argument in new[] { "web", "--host", "127.0.0.1", "--port", "0" })
-            start.ArgumentList.Add(argument);
-        start.Environment["LOG_LEVEL"] = "info";
-        start.Environment["LOG_FORMAT"] = "json";
-        Process process = Process.Start(start) ?? throw new InvalidOperationException("The card game could not start.");
-        service = process;
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
-        timeout.CancelAfter(TimeSpan.FromSeconds(12));
-        StreamReader log = process.StandardError;
-        while (await log.ReadLineAsync(timeout.Token) is { } line)
-        {
-            try
-            {
-                using var json = JsonDocument.Parse(line);
-                JsonElement root = json.RootElement;
-                if (root.TryGetProperty("msg", out var message) && message.GetString() == "web server listening" &&
-                    root.TryGetProperty("addr", out var bind) && Uri.TryCreate($"http://{bind.GetString()}/",
-                        UriKind.Absolute, out Uri? origin) && origin.Host == "127.0.0.1" && origin.Port > 0)
-                {
-                    _ = DrainLog(log);
-                    return origin;
-                }
-            }
-            catch (JsonException) { }
-        }
-        throw new InvalidOperationException("The card game stopped before it opened.");
-    }
-
-    private static async Task DrainLog(StreamReader log)
-    {
-        try
-        {
-            char[] buffer = new char[1024];
-            while (await log.ReadAsync(buffer).ConfigureAwait(false) > 0) { }
-        }
-        catch (Exception ex) when (ex is IOException or ObjectDisposedException) { }
     }
 }

@@ -18,30 +18,32 @@ function Expand-Bundle([string] $archive, [string] $target) {
     if ($LASTEXITCODE -ne 0) { throw "Could not extract $archive." }
 }
 
-function Copy-GameSource([string] $name, [string] $destination, [string] $revision) {
-    $clone = Join-Path $inputsPath $name
-    $archive = Join-Path $outputPath "$destination.zip"
-    & git -C $clone archive --format=zip "--output=$archive" $revision
-    if ($LASTEXITCODE -ne 0) { throw "Could not archive $name at $revision." }
-    Expand-Bundle $archive (Join-Path $games $destination)
-    Remove-Item -LiteralPath $archive
-}
-
 & $Dotnet publish (Join-Path $root 'src/Daybreak.csproj') -c Release -r win-x64 --self-contained true '-p:RuntimeFrameworkVersion=10.0.15' '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' '-p:EnableCompressionInSingleFile=true' '-p:DebugType=None' -o $outputPath
 if ($LASTEXITCODE -ne 0) { throw 'Daybreak publish failed.' }
+Get-ChildItem -LiteralPath $outputPath -File -Filter 'Microsoft.Web.WebView2.*.xml' |
+    ForEach-Object { Remove-Item -LiteralPath $_.FullName }
 
-Copy-GameSource 'wavde' 'wavde' '4a54432035e70a665697c3965b57fcaf8e7e0dca'
-Copy-GameSource 'arcade' 'arcade' 'b718ed3c2b92aea243023a7cd07668481584027f'
-Copy-GameSource 'board' 'train' '0188a5d87fc0a5a10639a9c9cf32c8a67e0462c1'
-Copy-GameSource 'hanafuda' 'hanafuda' 'b16a9eb804a9e429904a6d60c7e3146c24127aa2'
-Copy-GameSource 'mymahjong' 'mymahjong' 'cf52224cb08432880bac7745d30be9f71f254f66'
+$checkersArchive = Join-Path $outputPath 'checkers.zip'
+$checkers = Join-Path $games 'wavde'
+$checkersFiles = @('checkers', 'LICENSE', 'favicon.svg', 'fonts', 'icons/apple-touch-icon.png',
+    'shared.css', 'soft.css', 'manpage.css', 'manpage.js', 'gamekit.js', 'net.js')
+& git -C (Join-Path $inputsPath 'wavde') archive --format=zip "--output=$checkersArchive" 4a54432035e70a665697c3965b57fcaf8e7e0dca -- @checkersFiles
+if ($LASTEXITCODE -ne 0) { throw 'Could not archive the pinned Checkers source.' }
+Expand-Bundle $checkersArchive $checkers
+Remove-Item -LiteralPath $checkersArchive
+$checkersPage = Join-Path $checkers 'checkers/index.html'
+$html = [IO.File]::ReadAllText($checkersPage)
+# The upstream collection home and manifest are outside the standalone Checkers package.
+$html = $html -replace '<a class="back" href="../">[^<]+</a>', ''
+$html = $html.Replace('<link rel="manifest" href="../manifest.json">', '')
+[IO.File]::WriteAllText($checkersPage, $html)
 
-Expand-Bundle (Join-Path $inputsPath 'trumpcards_3.80.0_windows_amd64.zip') (Join-Path $games 'trumpcards')
-$cardFrontend = Join-Path $inputsPath 'trumpcards-release-source/public'
-if (!(Test-Path -LiteralPath (Join-Path $cardFrontend 'index.html') -PathType Leaf)) {
-    throw 'Build the matching go_trumpcards frontend before packaging.'
+$blackjackArchive = Join-Path $inputsPath 'The-Green-Room-v0.1.4.zip'
+$blackjackHash = '8BCA631E0B934BECB88BC9415947D4CF435DD766F09CB21FE8D9AD5B227AA1BC'
+if ((Get-FileHash -LiteralPath $blackjackArchive -Algorithm SHA256).Hash -ne $blackjackHash) {
+    throw 'The Blackjack archive does not match the official release.'
 }
-Copy-Item -LiteralPath $cardFrontend -Destination (Join-Path $games 'trumpcards/public') -Recurse
+Expand-Bundle $blackjackArchive (Join-Path $games 'blackjack')
 Expand-Bundle (Join-Path $inputsPath 'jfxchess_windows.zip') $games
 Expand-Bundle (Join-Path $inputsPath 'svg-1.9.1-win64.zip') $games
 Rename-Item -LiteralPath (Join-Path $games 'svg-1.9.1-win64') -NewName 'super-video-golf'

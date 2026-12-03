@@ -26,8 +26,6 @@ internal static class GameLibrary
         [GameCategory.Board] = DrawTile("♟", Color.FromRgb(51, 67, 60), Brushes.PaleGreen),
         [GameCategory.Cards] = DrawTile("♦", Color.FromRgb(74, 45, 59), Brushes.LightPink),
         [GameCategory.Sports] = DrawTile("⚑", Color.FromRgb(52, 65, 82), Brushes.LightSkyBlue),
-        [GameCategory.Arcade] = DrawTile("✦", Color.FromRgb(77, 53, 45), Brushes.PeachPuff),
-        [GameCategory.Puzzles] = DrawTile("▦", Color.FromRgb(63, 53, 79), Brushes.Plum),
         [GameCategory.Installed] = DrawTile("↗", Color.FromRgb(55, 56, 67), Brushes.Gainsboro)
     };
 

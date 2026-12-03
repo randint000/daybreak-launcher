@@ -74,11 +74,6 @@
                             <WrapPanel>
                                 <RadioButton Content="All" x:Name="AllFilter" IsChecked="True"
                                              Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
-                                <RadioButton Content="Board" Tag="Board" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
-                                <RadioButton Content="Cards" Tag="Cards" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
-                                <RadioButton Content="Sports" Tag="Sports" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
-                                <RadioButton Content="Arcade" Tag="Arcade" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
-                                <RadioButton Content="Puzzles" Tag="Puzzles" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
                                 <RadioButton Content="Installed" Tag="Installed" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
                             </WrapPanel>
                             <TextBlock x:Name="GameCount" Foreground="{StaticResource MutedText}" Margin="1,4,0,0"
