@@ -79,7 +79,6 @@
                                 <RadioButton Content="Sports" Tag="Sports" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
                                 <RadioButton Content="Arcade" Tag="Arcade" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
                                 <RadioButton Content="Puzzles" Tag="Puzzles" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
-                                <RadioButton Content="Bonus" Tag="Bonus" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
                                 <RadioButton Content="Installed" Tag="Installed" Style="{StaticResource FilterChip}" Checked="FiltersChanged" />
                             </WrapPanel>
                             <TextBlock x:Name="GameCount" Foreground="{StaticResource MutedText}" Margin="1,4,0,0"
@@ -156,7 +155,7 @@
                                         <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
                                                        TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding ListSubtitle}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                            <TextBlock Text="{Binding Publisher}" FontSize="12" TextTrimming="CharacterEllipsis"
                                                        Foreground="{StaticResource MutedText}" />
                                         </StackPanel>
                                     </DockPanel>
@@ -193,12 +192,8 @@
                                 <TextBlock Text="{Binding Description}" Foreground="#F5E9EE" FontSize="15" TextWrapping="Wrap"
                                            MaxWidth="510" HorizontalAlignment="Left" Margin="0,5,0,17" />
                                 <WrapPanel>
-                                    <Button x:Name="PlayButton" Style="{StaticResource PrimaryAction}" MinWidth="125"
+                                    <Button x:Name="PlayButton" Content="Play" Style="{StaticResource PrimaryAction}" MinWidth="125"
                                             MinHeight="42" Margin="0,0,8,5" Click="PlaySelected" />
-                                    <Button x:Name="SourceButton" Style="{StaticResource Action}" Content="Official release"
-                                            MinHeight="42" Margin="0,0,8,5" Click="OpenGameSource" />
-                                    <Button x:Name="LocalPlayButton" Style="{StaticResource Action}" Content="Same-screen play"
-                                            MinHeight="42" Margin="0,0,8,5" Click="OpenLocalPlay" />
                                     <Button x:Name="RemoveExternalButton" Style="{StaticResource Action}" Content="Remove shortcut"
                                             MinHeight="42" Margin="0,0,8,5" Click="RemoveExternal" />
                                 </WrapPanel>
@@ -220,7 +215,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="640" HorizontalAlignment="Left">
                         <TextBlock Text="Launcher settings" FontSize="28" FontWeight="Bold" Margin="0,0,0,22" />
-                        <CheckBox x:Name="HideLauncherOption" Content="Hide the library while a Windows game is open"
+                        <CheckBox x:Name="HideLauncherOption" Content="Hide the library while a game is open"
                                   Style="{StaticResource SettingCheck}" Click="SaveSettings" />
                         <TextBlock Text="The library returns when you close the game."
                                    Foreground="{StaticResource MutedText}" Margin="0,0,0,24" TextWrapping="Wrap" />

@@ -1,22 +1,28 @@
 ﻿# Daybreak development notes
 
-## Working copy
+Daybreak is a Windows WPF app targeting .NET 10. The offline release is one ZIP with `Daybreak.exe`, `Games`, `WebView2Runtime`, and the upstream notices. The user-added executable list and preferences live in `%LOCALAPPDATA%\Daybreak`.
 
-- The original Windows workspace is `C:\Games\Launcher`. The WPF launcher targets .NET 10 in `src/Daybreak.csproj`. Run it with `dotnet run --project .\src\Daybreak.csproj`.
-- The working copy keeps a runnable `Daybreak.exe` at its root. Publish using the command in the README, close the current launcher, then copy `publish\Daybreak.exe` to the root. The Windows Start menu shortcut targets that executable. Add or refresh it through Settings after moving the executable.
-- Preferences are in `%LOCALAPPDATA%\Daybreak\settings.json`. Installed-game shortcuts are in `%LOCALAPPDATA%\Daybreak\games.json`. `ExternalGames.cs` validates executable paths and saves them. `MainWindow.xaml.cs` launches each local executable from its own directory.
+## Catalog and launch paths
 
-## Catalog
+- `src/GameCatalog.cs` maps each title to a path under `Games`. Catalog entries open a packaged EXE, an embedded local game page, or an existing local card game server.
+- `src/OfflineGameWindow.cs` maps local game files to a per-package origin. Card games start the original `trumpcards.exe` server on a dynamically assigned loopback port, open in English, and stop the server when the game window closes. The embedded game window blocks external navigation and requests.
+- `src/ExternalGames.cs` validates and saves user-added Windows shortcuts. Its separate process launch preserves the executable's working directory. Settings can add or refresh a Windows Start menu shortcut.
 
-- `src/GameCatalog.cs` holds the game title, category, provider, direct HTTPS URL, and description. The checklist is [Nintendo's collection](https://www.nintendo.com/ph/switch/as7t/index.html). `docs/game-library.md` lists the current destinations and their providers.
-- Check that each URL reaches a playable game or that publisher's launcher. Record alternate rules as `SameRules: false` so players see **Similar game**. Record any steps needed to reach the correct variant. Keep games on the provider's own site, store, or release page.
-- `src/GameLibrary.cs` connects catalog and installed entries to the WPF interface. Category icons are Daybreak artwork. `MainWindow.xaml.cs` owns filtering and starts browser games using Windows' default HTTPS handler. Chess and Checkers offer official desktop downloads as an additional choice. The browser providers own their engines, save data, and online play.
-- Super Video Golf is the managed download. `src/Golf/SuperVideoGolf.cs` pins fallahn's free Windows ZIP by size and SHA-256. It installs to `%LOCALAPPDATA%\Daybreak\Games\SuperVideoGolf` and requires the original license file. Update the URL, size, and SHA-256 together when moving to another upstream release. [Creator's release](https://github.com/fallahn/crogine/releases/tag/golf-v1.9.1)
+## Build the offline download
 
-## Verify and publish
+Prepare an input folder with the Git repositories at the pinned revisions in `scripts/Build-Offline.ps1`. Clone under the names below. The links and licenses are in [the game credits](docs/game-library.md).
+
+| Input | Contents |
+| --- | --- |
+| `wavde`, `arcade`, `board`, `hanafuda`, `mymahjong` | wavde/games, mashukui/web-games, davidlifschitz/online-board-games, C-W-Z/hanafuda, and tcottrill/myMahjong respectively |
+| `jfx-source` and `jfxchess_windows.zip` | JFXChess v26.12.0 source and Windows ZIP |
+| `svg-1.9.1-win64.zip` | fallahn’s Windows Super Video Golf 1.9.1 ZIP |
+| `trumpcards_3.80.0_windows_amd64.zip` and `trumpcards-release-source` | go_trumpcards release and the matching source checkout. In its `frontend` folder, run `bun install --frozen-lockfile` then `bun x vite build` to create `public/index.html` and the assets. |
+| `fixed/Microsoft.WebView2.FixedVersionRuntime.158.0.4370.45.x64` | Extract the official Microsoft x64 CAB with `expand.exe`. |
 
 ```powershell
-dotnet run --project .\checks\Daybreak.Checks.csproj -c Release
+.\scripts\Build-Offline.ps1 -Inputs C:\build\daybreak-inputs -Output .\offline-build
+dotnet run --project .\checks\Daybreak.Checks.csproj -c Release -- .\offline-build
 ```
 
-The checks cover the complete roster, provider metadata, HTTPS URLs, bonus classification, and Chess and Checkers options. Before release, follow the catalog URLs, smoke test browser handoff, and launch the native golf executable. Verify combined search and filters, the empty state, an installed shortcut, and the Start menu shortcut. Use the Windows x64 single-file publish command in the README to produce the release executable.
+Check the packaged launcher on a Windows 11 x64 machine. Launch from the ZIP’s extracted folder and exercise native, local-page and loopback games. Test the embedded game window’s external request block and verify that closing a card game closes its process. Check the EXE import and Start menu shortcut from the packaged build. Zip the complete output directory. Preserve upstream credits and make the matching source for redistributed copyleft components available with the release.

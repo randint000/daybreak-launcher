@@ -65,12 +65,7 @@ public partial class MainWindow : Window
         EmptyDetails.Visibility = game is null ? Visibility.Visible : Visibility.Collapsed;
         if (game is not null)
         {
-            PublisherLabel.Text = game.Similar ? $"{game.Publisher}  ·  Similar game" : game.Publisher;
-            PlayButton.Content = game.External is not null || game.PrepareExecutable is not null ? "Play" : "Play online";
-            SourceButton.Visibility = game.DesktopPage is not null || game.PrepareExecutable is not null
-                ? Visibility.Visible : Visibility.Collapsed;
-            SourceButton.Content = game.DesktopPage is not null ? "Desktop download" : "Official release";
-            LocalPlayButton.Visibility = game.LocalPlayPage is not null ? Visibility.Visible : Visibility.Collapsed;
+            PublisherLabel.Text = game.Publisher;
             RemoveExternalButton.Visibility = game.External is not null ? Visibility.Visible : Visibility.Collapsed;
         }
         ShowLaunchStatus("");
@@ -129,45 +124,28 @@ public partial class MainWindow : Window
             LaunchExecutable(external.Title, external.Path);
             return;
         }
-        if (game.PrepareExecutable is { } prepare)
+        if (game.Packaged is not { } bundled)
+            return;
+        string path = GameCatalog.EntryPath(bundled);
+        if (!File.Exists(path))
         {
-            if (prepare(this) is { } path)
-                LaunchExecutable(game.Title, path);
+            ShowLaunchStatus("Game files are missing. Extract the complete Daybreak Offline ZIP and open Daybreak from that folder.");
             return;
         }
 
-        if (game.Website is { } website)
-            OpenWebsite(website);
-    }
-
-    private void OpenGameSource(object sender, RoutedEventArgs e)
-    {
-        if (GameList.SelectedItem is GameEntry game && (game.DesktopPage ?? game.Website) is { } website)
-            OpenWebsite(website);
-    }
-
-    private void OpenLocalPlay(object sender, RoutedEventArgs e)
-    {
-        if (GameList.SelectedItem is GameEntry { LocalPlayPage: { } website })
-            OpenWebsite(website);
-    }
-
-    private void OpenWebsite(string website)
-    {
-        if (!Uri.TryCreate(website, UriKind.Absolute, out Uri? address) || address.Scheme != Uri.UriSchemeHttps)
+        if (bundled.Kind == GameKind.Executable)
         {
-            ShowLaunchStatus("This game has an invalid web address.");
+            LaunchExecutable(game.Title, path);
             return;
         }
-        try
-        {
-            using Process? browser = Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true });
-            ShowLaunchStatus("");
-        }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
-        {
-            ShowLaunchStatus($"Could not open the browser. {ex.Message}");
-        }
+
+        ShowLaunchStatus("");
+        var window = new OfflineGameWindow(bundled, path);
+        bool hide = LauncherPreferences.Current.HideLauncherWhilePlaying;
+        window.Closed += (_, _) => RestoreLauncher(hide);
+        window.Show();
+        if (hide)
+            Hide();
     }
 
     private async void LaunchExecutable(string title, string executable)
@@ -192,11 +170,16 @@ public partial class MainWindow : Window
         }
         finally
         {
-            if (hidden && !closing && !IsVisible)
-            {
-                Show();
-                Activate();
-            }
+            RestoreLauncher(hidden);
+        }
+    }
+
+    private void RestoreLauncher(bool hidden)
+    {
+        if (hidden && !closing && !IsVisible)
+        {
+            Show();
+            Activate();
         }
     }
 

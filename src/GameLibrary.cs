@@ -4,13 +4,11 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
-using Daybreak.Golf;
 
 namespace Daybreak;
 
 internal sealed record GameEntry(string Title, GameCategory Category, string Publisher, string Description,
-    ImageSource Artwork, string? Website = null, string? DesktopPage = null, bool Similar = false,
-    string? LocalPlayPage = null, ExternalGame? External = null, Func<Window, string?>? PrepareExecutable = null)
+    ImageSource Artwork, CatalogGame? Packaged = null, ExternalGame? External = null)
 {
     public int LibraryOrder => External is not null ? 1 : Title switch
     {
@@ -19,7 +17,6 @@ internal sealed record GameEntry(string Title, GameCategory Category, string Pub
         "Super Video Golf" => -1,
         _ => 0
     };
-    public string ListSubtitle => Similar ? $"{Publisher} · Similar game" : Publisher;
 }
 
 internal static class GameLibrary
@@ -31,7 +28,6 @@ internal static class GameLibrary
         [GameCategory.Sports] = DrawTile("⚑", Color.FromRgb(52, 65, 82), Brushes.LightSkyBlue),
         [GameCategory.Arcade] = DrawTile("✦", Color.FromRgb(77, 53, 45), Brushes.PeachPuff),
         [GameCategory.Puzzles] = DrawTile("▦", Color.FromRgb(63, 53, 79), Brushes.Plum),
-        [GameCategory.Bonus] = DrawTile("♫", Color.FromRgb(77, 66, 43), Brushes.Khaki),
         [GameCategory.Installed] = DrawTile("↗", Color.FromRgb(55, 56, 67), Brushes.Gainsboro)
     };
 
@@ -40,11 +36,8 @@ internal static class GameLibrary
     public static GameEntry ForExternal(ExternalGame game) => new(game.Title, GameCategory.Installed,
         "Installed game", game.Path, Artwork[GameCategory.Installed], External: game);
 
-    private static GameEntry ForCatalog(CatalogGame game) => game.Title == "Golf"
-        ? new GameEntry("Super Video Golf", game.Category, game.Publisher, game.Description, Artwork[game.Category],
-            SuperVideoGolf.ReleasePage, PrepareExecutable: SuperVideoGolf.Prepare)
-        : new GameEntry(game.Title, game.Category, game.Publisher, game.Description, Artwork[game.Category],
-            game.Website, game.DesktopPage, Similar: !game.SameRules, LocalPlayPage: game.LocalPlayPage);
+    private static GameEntry ForCatalog(CatalogGame game) =>
+        new(game.Title, game.Category, game.Publisher, game.Description, Artwork[game.Category], Packaged: game);
 
     private static ImageSource DrawTile(string glyph, Color background, Brush foreground)
     {

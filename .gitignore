@@ -2,5 +2,9 @@
 **/obj/
 /Daybreak.exe
 /publish/
+/offline-build/
+/Games/
+/WebView2Runtime/
+/Daybreak-Offline-win-x64.zip
 *.user
 /.vs/
