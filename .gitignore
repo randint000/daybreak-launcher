@@ -4,6 +4,7 @@
 /publish/
 /offline-build/
 /Games/
+/Tools/
 /WebView2Runtime/
 /Daybreak-Offline-win-x64.zip
 *.user

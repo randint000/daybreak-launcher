@@ -1,0 +1,8 @@
+{
+  "name": "daybreak",
+  "productName": "Daybreak",
+  "version": "0.10.0",
+  "private": true,
+  "main": "main.mjs",
+  "type": "module"
+}

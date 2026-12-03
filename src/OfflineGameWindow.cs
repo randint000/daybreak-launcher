@@ -16,15 +16,22 @@ internal sealed class OfflineGameWindow : Window
         TextWrapping = TextWrapping.Wrap,
         Margin = new Thickness(22)
     };
-    private readonly CatalogGame game;
+    private readonly string package;
+    private readonly string directory;
     private readonly string path;
     private bool closed;
 
     internal OfflineGameWindow(CatalogGame game, string path)
+        : this(game.Title, game.Package, GameCatalog.PackageDirectory(game), path)
     {
-        this.game = game;
+    }
+
+    internal OfflineGameWindow(string title, string package, string directory, string path)
+    {
+        this.package = package;
+        this.directory = directory;
         this.path = path;
-        Title = $"{game.Title} | Daybreak";
+        Title = $"{title} | Daybreak";
         Width = 1100;
         Height = 800;
         MinWidth = 540;
@@ -67,8 +74,7 @@ internal sealed class OfflineGameWindow : Window
                 return;
 
             CoreWebView2 core = view.CoreWebView2;
-            string host = $"{game.Package}.daybreak.invalid";
-            string directory = GameCatalog.PackageDirectory(game);
+            string host = $"{package}.daybreak.invalid";
             core.SetVirtualHostNameToFolderMapping(host, directory, CoreWebView2HostResourceAccessKind.DenyCors);
             var origin = new Uri($"https://{host}/");
             string relative = Path.GetRelativePath(directory, path).Replace('\\', '/');

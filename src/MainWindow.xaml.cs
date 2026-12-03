@@ -21,6 +21,8 @@ public partial class MainWindow : Window
     private GameCategory? category;
     private string search = "";
     private bool closing;
+    private readonly FriendsOverlay friends;
+    private OfflineGameWindow? calculator;
 
     public MainWindow()
     {
@@ -37,23 +39,29 @@ public partial class MainWindow : Window
         GameList.ScrollIntoView(GameList.SelectedItem);
         UpdateGameCount();
         HideLauncherOption.IsChecked = LauncherPreferences.Current.HideLauncherWhilePlaying;
+        AlternateFriendsShortcut.IsChecked = LauncherPreferences.Current.UseAlternateFriendsShortcut;
         RefreshShortcut();
+        friends = new FriendsOverlay(this);
     }
 
     protected override void OnClosed(EventArgs e)
     {
         closing = true;
+        calculator?.Close();
+        friends.Dispose();
         base.OnClosed(e);
     }
 
     private void Navigate(object sender, RoutedEventArgs e)
     {
-        if (SettingsPanel is null)
+        if (SettingsPanel is null || ToolsPanel is null)
             return;
         bool library = LibraryTab.IsChecked == true;
+        bool tools = ToolsTab.IsChecked == true;
         LibraryPanel.Visibility = library ? Visibility.Visible : Visibility.Collapsed;
-        SettingsPanel.Visibility = library ? Visibility.Collapsed : Visibility.Visible;
-        if (!library)
+        ToolsPanel.Visibility = tools ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPanel.Visibility = library || tools ? Visibility.Collapsed : Visibility.Visible;
+        if (!library && !tools)
             RefreshShortcut();
     }
 
@@ -151,18 +159,24 @@ public partial class MainWindow : Window
     private async void LaunchExecutable(string title, string executable)
     {
         bool hidden = false;
+        int? gameId = null;
         try
         {
             string path = ExternalGames.FindExecutable(executable);
             using Process? process = Process.Start(new ProcessStartInfo(path)
                 { WorkingDirectory = Path.GetDirectoryName(path)!, UseShellExecute = true });
             ShowLaunchStatus("");
-            if (process is not null && IsVisible && LauncherPreferences.Current.HideLauncherWhilePlaying)
+            if (process is null)
+                return;
+
+            gameId = process.Id;
+            friends.TrackGame(gameId.Value);
+            if (IsVisible && LauncherPreferences.Current.HideLauncherWhilePlaying)
             {
                 Hide();
                 hidden = true;
-                await process.WaitForExitAsync();
             }
+            await process.WaitForExitAsync();
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException)
         {
@@ -170,6 +184,8 @@ public partial class MainWindow : Window
         }
         finally
         {
+            if (gameId is { } exited)
+                friends.ForgetGame(exited);
             RestoreLauncher(hidden);
         }
     }
@@ -247,7 +263,34 @@ public partial class MainWindow : Window
     private void SaveSettings(object sender, RoutedEventArgs e)
     {
         LauncherPreferences.Current.HideLauncherWhilePlaying = HideLauncherOption.IsChecked == true;
+        LauncherPreferences.Current.UseAlternateFriendsShortcut = AlternateFriendsShortcut.IsChecked == true;
+        friends.RefreshHotkey();
         SettingsMessage.Text = LauncherPreferences.Current.Save() ? "Settings saved." : "Could not save settings.";
+    }
+
+    private void OpenFriends(object sender, RoutedEventArgs e) => friends.Show();
+
+    private void OpenCalculator(object sender, RoutedEventArgs e)
+    {
+        if (calculator is not null)
+        {
+            if (calculator.WindowState == WindowState.Minimized)
+                calculator.WindowState = WindowState.Normal;
+            calculator.Activate();
+            return;
+        }
+
+        string folder = Path.Combine(AppContext.BaseDirectory, "Tools", "calculator");
+        calculator = new OfflineGameWindow("Scientific Calculator", "calculator", folder,
+            Path.Combine(folder, "index.html"))
+        {
+            Width = 525,
+            Height = 680,
+            MinWidth = 360,
+            MinHeight = 500
+        };
+        calculator.Closed += (_, _) => calculator = null;
+        calculator.Show();
     }
 
     private void RefreshShortcut() =>

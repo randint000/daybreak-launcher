@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'">
+<title>Scientific Calculator</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="calculator.mjs"></script>
+<main class="workbench">
+  <section class="calculator" aria-label="Scientific calculator">
+    <header class="brand">
+      <div><div class="wordmark"><span aria-hidden="true" class="mark"></span>DAYBREAK</div><h1>Scientific Calculator</h1></div>
+      <button type="button" id="history-toggle" class="quiet" aria-controls="history" aria-expanded="false">History</button>
+    </header>
+    <div class="screen">
+      <div class="indicators"><span id="shift-light" hidden>SHIFT</span><span id="memory-light" hidden>M</span><span id="mode-light">DEG</span><span id="format-light">NORM</span></div>
+      <input id="expression" type="text" aria-label="Expression" maxlength="420" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="none" placeholder="0">
+      <output id="result" aria-live="polite">0</output>
+      <div id="error" role="alert" hidden></div>
+    </div>
+    <div id="keys" class="keypad" aria-label="Calculator keys"></div>
+  </section>
+  <section id="history" class="history" hidden aria-label="Calculation history">
+    <header><h2>History</h2><button type="button" id="clear-history" class="quiet">Clear</button></header>
+    <div id="history-list"></div>
+  </section>
+</main>
+</html>

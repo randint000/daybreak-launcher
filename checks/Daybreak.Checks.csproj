@@ -6,5 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/GameCatalog.cs" Link="GameCatalog.cs" />
+    <Compile Include="../src/LanChat.cs" Link="LanChat.cs" />
+    <Compile Include="../src/LanDiscovery.cs" Link="LanDiscovery.cs" />
   </ItemGroup>
 </Project>

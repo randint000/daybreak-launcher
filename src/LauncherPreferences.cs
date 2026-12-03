@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace Daybreak;
@@ -13,6 +15,10 @@ internal sealed class LauncherPreferences
     public static LauncherPreferences Current { get; } = Load();
 
     public bool HideLauncherWhilePlaying { get; set; }
+    public bool UseAlternateFriendsShortcut { get; set; }
+    public Guid LanIdentity { get; set; } = Guid.NewGuid();
+    public string LanNickname { get; set; } = "";
+    public List<LanPlayer> LanFriends { get; set; } = [];
 
     public bool Save()
     {
@@ -39,7 +45,13 @@ internal sealed class LauncherPreferences
     {
         try
         {
-            return JsonSerializer.Deserialize<LauncherPreferences>(File.ReadAllText(FilePath)) ?? new LauncherPreferences();
+            var preferences = JsonSerializer.Deserialize<LauncherPreferences>(File.ReadAllText(FilePath)) ?? new LauncherPreferences();
+            preferences.LanNickname = LanWire.Clean(preferences.LanNickname, LanWire.NameLimit) ?? "";
+            preferences.LanFriends = preferences.LanFriends?.Select(LanWire.ValidPlayer)
+                .OfType<LanPlayer>().DistinctBy(player => player.Id).Take(100).ToList() ?? [];
+            if (preferences.LanIdentity == Guid.Empty)
+                preferences.LanIdentity = Guid.NewGuid();
+            return preferences;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {

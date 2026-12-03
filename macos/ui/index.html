@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; connect-src 'none'">
+<title>Daybreak</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="launcher.mjs"></script>
+<header class="top">
+  <div class="brand"><i aria-hidden="true"></i>Daybreak</div>
+  <nav aria-label="Daybreak">
+    <button type="button" aria-pressed="true" id="library-tab">Library</button>
+    <button type="button" aria-pressed="false" id="tools-tab">Tools</button>
+  </nav>
+</header>
+<main>
+  <section id="library" class="library" aria-label="Game library">
+    <aside>
+      <h1>Game library</h1>
+      <input id="search" type="search" placeholder="Search games" aria-label="Search games">
+      <div id="games"></div>
+      <button type="button" id="add">+ Add application</button>
+    </aside>
+    <article class="cover">
+      <div class="graphic" aria-hidden="true" id="graphic"></div>
+      <div class="details">
+        <p class="author" id="author"></p>
+        <h2 id="title">No games found</h2>
+        <p id="description"></p>
+        <div class="actions">
+          <button type="button" class="primary" id="play" hidden>Play</button>
+          <button type="button" id="remove" hidden>Remove shortcut</button>
+        </div>
+      </div>
+    </article>
+  </section>
+  <section id="tools" class="tools" hidden>
+    <h1>Tools</h1>
+    <article class="tool">
+      <span aria-hidden="true" class="tool-icon">±</span>
+      <div><h2>Scientific Calculator</h2>
+      <p>A full keypad with SHIFT functions, exact fractions, and local history.</p>
+      <button type="button" class="primary" id="calculator">Open calculator</button></div>
+    </article>
+  </section>
+  <p id="status" aria-live="polite" hidden></p>
+</main>
+</html>

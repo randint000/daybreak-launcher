@@ -50,11 +50,11 @@ Rename-Item -LiteralPath (Join-Path $games 'svg-1.9.1-win64') -NewName 'super-vi
 Copy-Item -LiteralPath (Join-Path $inputsPath 'jfx-source/LICENSE.TXT') -Destination (Join-Path $games 'jfxchess/LICENSE.TXT')
 
 $miniGolf = Join-Path $inputsPath 'mini-golf-build/dist'
-if (!(Test-Path -LiteralPath (Join-Path $miniGolf 'index.html')) -or
+if (!(Test-Path -LiteralPath (Join-Path $miniGolf 'little-skies.exe')) -or
     !(Test-Path -LiteralPath (Join-Path $miniGolf 'LICENSE'))) {
-    throw 'Run Build-MiniGolf.ps1 to stage the offline Mini Golf Mania build.'
+    throw 'Run Build-MiniGolf.ps1 to stage the native Little Skies build.'
 }
-Copy-Item -LiteralPath $miniGolf -Destination (Join-Path $games 'mini-golf-mania') -Recurse
+Copy-Item -LiteralPath $miniGolf -Destination (Join-Path $games 'little-skies') -Recurse
 
 $runtime = Join-Path $inputsPath 'fixed/Microsoft.WebView2.FixedVersionRuntime.158.0.4370.45.x64'
 if (!(Test-Path -LiteralPath (Join-Path $runtime 'msedgewebview2.exe') -PathType Leaf)) { throw 'The fixed WebView2 runtime is missing.' }

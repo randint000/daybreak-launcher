@@ -1,0 +1,197 @@
+<Window x:Class="Daybreak.FriendsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Daybreak Friends" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" Foreground="{StaticResource BodyText}" FontFamily="Segoe UI"
+        ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize" Width="780" Height="548"
+        UseLayoutRounding="True" PreviewKeyDown="OnKeyDown" Deactivated="OnDeactivated">
+    <Window.Resources>
+        <Style x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource NumberField}">
+            <Setter Property="MaxLength" Value="400" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style x:Key="Row" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{StaticResource BodyText}" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Margin" Value="0,0,0,3" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Surface" BorderThickness="1" BorderBrush="Transparent"
+                                Background="#22212C" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="#2B2937" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="#392A2D" />
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#8A5C4D" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FlatList" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource Row}" />
+        </Style>
+    </Window.Resources>
+    <Border Background="#F211111A" BorderBrush="#64505D" BorderThickness="1" CornerRadius="15">
+        <Grid Margin="18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border CornerRadius="11" Padding="14,9" Margin="0,0,0,12">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#432F3D" Offset="0" />
+                        <GradientStop Color="#272536" Offset="0.7" />
+                        <GradientStop Color="#272530" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Close" Style="{StaticResource Action}"
+                            Click="DismissOverlay" VerticalAlignment="Center" />
+                    <Border DockPanel.Dock="Right" Background="#24212E" CornerRadius="6" Padding="8,5"
+                            Margin="0,0,9,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="ShortcutLabel" FontFamily="Consolas" Foreground="#FFE1CF" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="Assets/Daybreak.ico" Width="35" Height="35" Margin="0,0,11,0" />
+                        <StackPanel>
+                            <TextBlock Text="Friends" FontSize="22" FontWeight="Bold" />
+                            <TextBlock Text="Local network" FontSize="12" Foreground="#DAC5D1" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="210" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Panel}" Padding="14">
+                    <Grid>
+                        <Grid x:Name="Lobby">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Your nickname" FontWeight="SemiBold" />
+                                <DockPanel Margin="0,4,0,12">
+                                    <Button DockPanel.Dock="Right" Content="Host room" Style="{StaticResource PrimaryAction}"
+                                            Margin="8,0,0,0" Click="HostRoom" />
+                                    <TextBox x:Name="Nickname" MaxLength="24" Style="{StaticResource Field}"
+                                             AutomationProperties.Name="Your nickname" />
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh"
+                                            MinHeight="29" Padding="9,3" Style="{StaticResource Action}" Click="RefreshRooms" />
+                                    <TextBlock Text="Nearby rooms" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </StackPanel>
+                            <Grid Grid.Row="1">
+                                <ListBox x:Name="RoomList" Style="{StaticResource FlatList}" DisplayMemberPath="Name"
+                                         AutomationProperties.Name="Nearby rooms" MouseDoubleClick="JoinFromList"
+                                         SelectionChanged="SelectRoom" />
+                                <TextBlock x:Name="NoRooms" Text="No rooms found yet." Foreground="{StaticResource MutedText}"
+                                           Margin="2,9" IsHitTestVisible="False" />
+                            </Grid>
+                            <StackPanel Grid.Row="2" Margin="0,6,0,0">
+                                <TextBlock Text="Host address" Foreground="{StaticResource MutedText}" />
+                                <DockPanel Margin="0,4,0,0">
+                                    <Button DockPanel.Dock="Right" Content="Join room" Style="{StaticResource Action}"
+                                            Margin="8,0,0,0" Click="JoinRoom" />
+                                    <TextBox x:Name="HostAddress" MaxLength="21" Style="{StaticResource Field}"
+                                             AutomationProperties.Name="Host IPv4 address and port" ToolTip="IPv4 address and port" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Grid>
+                        <Grid x:Name="Chat" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <DockPanel Margin="0,0,0,9">
+                                <Button DockPanel.Dock="Right" Content="Leave" Style="{StaticResource Action}"
+                                        MinHeight="31" Click="LeaveRoom" />
+                                <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="Copy address" MinHeight="31"
+                                        Style="{StaticResource Action}" Margin="0,0,6,0" Click="CopyAddress" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="RoomTitle" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="RoomAddress" FontSize="12" Foreground="{StaticResource MutedText}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Grid.Row="1" Background="#13131C" CornerRadius="8" Padding="10,6">
+                                <ListBox x:Name="Messages" Style="{StaticResource FlatList}"
+                                         Focusable="False" IsTabStop="False" AutomationProperties.Name="Room conversation">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Focusable" Value="False" />
+                                            <Setter Property="Padding" Value="0" />
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,3,0,5">
+                                                <TextBlock Text="{Binding Sender}" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource Accent}" />
+                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{StaticResource BodyText}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+                            <DockPanel Grid.Row="2" Margin="0,9,0,0">
+                                <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Send" Margin="8,0,0,0"
+                                        Style="{StaticResource PrimaryAction}" Click="SendMessage" />
+                                <TextBox x:Name="MessageInput" Style="{StaticResource Field}" KeyDown="MessageKeyDown"
+                                         AutomationProperties.Name="Message" />
+                            </DockPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="12">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,9">
+                            <TextBlock Text="People" FontSize="17" FontWeight="SemiBold" />
+                            <TextBlock x:Name="PeopleSummary" TextWrapping="Wrap" FontSize="12"
+                                       Foreground="{StaticResource MutedText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Button x:Name="SaveFriendButton" DockPanel.Dock="Bottom" Content="Save friend"
+                                Style="{StaticResource Action}" Click="ToggleFriend" Margin="0,6,0,0" />
+                        <ListBox x:Name="People" Style="{StaticResource FlatList}" SelectionChanged="SelectPerson"
+                                 AutomationProperties.Name="People and saved friends">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Player.Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Status}" Foreground="{StaticResource MutedText}" FontSize="12" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+            </Grid>
+            <TextBlock x:Name="Status" Grid.Row="2" MinHeight="17" Margin="2,9,2,0" TextWrapping="Wrap"
+                       Foreground="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite" />
+        </Grid>
+    </Border>
+</Window>

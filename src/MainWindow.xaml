@@ -39,6 +39,12 @@
                     <RadioButton GroupName="Navigation" Content="Settings" Style="{StaticResource Pill}"
                                  Margin="4,0,0,0" Checked="Navigate"
                                  shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+                    <RadioButton x:Name="ToolsTab" GroupName="Navigation" Content="Tools" Style="{StaticResource Pill}"
+                                 Margin="4,0,0,0" Checked="Navigate"
+                                 shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+                    <Button Content="Friends" Style="{StaticResource Action}" MinHeight="33"
+                            Margin="10,0,0,0" Click="OpenFriends"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" />
                 </StackPanel>
             </DockPanel>
 
@@ -205,6 +211,22 @@
                 </Grid>
             </Grid>
 
+            <Border x:Name="ToolsPanel" Grid.Row="1" Style="{StaticResource Panel}" Visibility="Collapsed"
+                    Margin="23,1,23,0" Padding="26">
+                <StackPanel HorizontalAlignment="Left" MaxWidth="520">
+                    <TextBlock Text="Tools" FontSize="28" FontWeight="Bold" Margin="0,0,0,18" />
+                    <Border BorderBrush="#50404D" BorderThickness="1" Background="#292333" CornerRadius="12" Padding="17">
+                        <StackPanel>
+                            <TextBlock Text="Scientific Calculator" FontSize="20" FontWeight="SemiBold" />
+                            <TextBlock Text="A full keypad with SHIFT functions, exact fractions, and local calculation history."
+                                       Foreground="{StaticResource MutedText}" Margin="0,5,0,14" TextWrapping="Wrap" />
+                            <Button Content="Open calculator" Style="{StaticResource PrimaryAction}"
+                                    HorizontalAlignment="Left" Click="OpenCalculator" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
             <Border x:Name="SettingsPanel" Grid.Row="1" Style="{StaticResource Panel}" Visibility="Collapsed"
                     Margin="23,1,23,0" Padding="26">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -213,6 +235,11 @@
                         <CheckBox x:Name="HideLauncherOption" Content="Hide the library while a game is open"
                                   Style="{StaticResource SettingCheck}" Click="SaveSettings" />
                         <TextBlock Text="The library returns when you close the game."
+                                   Foreground="{StaticResource MutedText}" Margin="0,0,0,24" TextWrapping="Wrap" />
+                        <TextBlock Text="Friends overlay" FontWeight="SemiBold" FontSize="16" />
+                        <CheckBox x:Name="AlternateFriendsShortcut" Content="Use Ctrl+Shift+Tab instead of Shift+Tab"
+                                  Style="{StaticResource SettingCheck}" Margin="0,10,0,10" Click="SaveSettings" />
+                        <TextBlock Text="Use the shortcut in Daybreak or while a game launched from it is active."
                                    Foreground="{StaticResource MutedText}" Margin="0,0,0,24" TextWrapping="Wrap" />
                         <TextBlock Text="Windows Start menu" FontWeight="SemiBold" FontSize="16" />
                         <TextBlock Text="Add Daybreak to your Start menu and search for it by name."
