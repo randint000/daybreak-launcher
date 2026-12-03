@@ -22,6 +22,8 @@ internal static class GameCatalog
             "super-video-golf", "golf.exe", GameKind.Executable),
         new("Blackjack", GameCategory.Cards, "The Green Room", "Play at a green-felt table with animated deals, chip stacks, and classic Blackjack rules.",
             "blackjack", "index.html"),
+        new("Mini Golf", GameCategory.Sports, "Mini Golf Mania", "Drag and release to putt through nine colourful carnival holes with windmills, ramps, and boost pads.",
+            "mini-golf-mania", "index.html"),
     ];
 
     internal static string PackageDirectory(CatalogGame game) =>
