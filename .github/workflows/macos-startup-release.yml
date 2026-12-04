@@ -1,0 +1,82 @@
+name: Build and test Daybreak 0.10.1 for macOS
+on:
+  push:
+    branches: [macos-startup-release]
+permissions:
+  contents: read
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+            digest: 356721d0cd43dca05a8bab2e43bb8483c5eddfdd0c80f106917f97ee9ce6eb7b
+          - arch: x64
+            runner: macos-15-intel
+            digest: d8cee2e8a8290cc1736eb52fd4b36268f7fe1bf98ab344aaccfaa52e7fcb4779
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      ARCH: ${{ matrix.arch }}
+      BASE_DIGEST: ${{ matrix.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Rebuild the verified 0.10.0 bundle
+        run: |
+          set -euo pipefail
+          base="Daybreak-0.10.0-macOS-$ARCH.zip"
+          curl -fLsS --retry 2 --max-time 180 -o "$RUNNER_TEMP/$base" "https://github.com/randint000/daybreak-launcher/releases/download/v0.10.0/$base"
+          printf '%s  %s\n' "$BASE_DIGEST" "$RUNNER_TEMP/$base" | shasum -a 256 -c
+          ditto -x -k "$RUNNER_TEMP/$base" "$RUNNER_TEMP/contents"
+          app="$RUNNER_TEMP/contents/Daybreak.app"
+          cp macos/main.mjs macos/package.json "$app/Contents/Resources/app/"
+          cp docs/macos.md "$RUNNER_TEMP/contents/Read me.md"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 0.10.1' "$app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 0.10.1' "$app/Contents/Info.plist"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          versioned="$RUNNER_TEMP/Daybreak-0.10.1-macOS-$ARCH.zip"
+          ditto -c -k "$RUNNER_TEMP/contents" "$versioned"
+          unzip -tq "$versioned"
+      - name: Launch the downloadable bundle
+        run: |
+          set -euo pipefail
+          ditto -x -k "$RUNNER_TEMP/Daybreak-0.10.1-macOS-$ARCH.zip" "$RUNNER_TEMP/smoke"
+          app="$RUNNER_TEMP/smoke/Daybreak.app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          codesign --verify --deep --strict "$app"
+          node checks/macos-startup.mjs "$app/Contents/MacOS/$executable"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daybreak-${{ matrix.arch }}
+          path: ${{ runner.temp }}/Daybreak-0.10.1-macOS-${{ matrix.arch }}.zip
+          if-no-files-found: error
+          compression-level: 0
+  release:
+    runs-on: ubuntu-latest
+    needs: macos
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: daybreak-*
+          path: release
+          merge-multiple: true
+      - name: Publish the tested Mac update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > release-notes.md <<'NOTES'
+          Fixes the startup freeze in Daybreak 0.10.0 where the icon bounced in the Dock and no window opened. The packaged launcher opened its library and calculator in both macOS runner tests.
+
+          Download the arm64 ZIP for Apple Silicon or the x64 ZIP for Intel. Extract it and replace the old app. This preview uses ad hoc signing, so macOS may still ask you to approve it under System Settings → Privacy & Security → Open Anyway.
+
+          [Windows downloads and third-party source](https://github.com/randint000/daybreak-launcher/releases/tag/v0.10.0)
+          NOTES
+          gh release create v0.10.1-macos release/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Daybreak 0.10.1 for macOS' --notes-file release-notes.md --prerelease --latest=false
