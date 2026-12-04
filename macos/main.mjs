@@ -36,9 +36,9 @@ protocol.registerSchemesAsPrivileged([{
   privileges: { standard: true, secure: true, supportFetchAPI: true }
 }]);
 app.setName("Daybreak");
-await app.whenReady();
+const shortcutFile = path.join(app.getPath("userData"), "shortcuts.json");
 
-protocol.handle("daybreak", async request => {
+async function serveOfflineFiles(request) {
   try {
     const url = new URL(request.url);
     const root = roots.get(url.hostname);
@@ -55,21 +55,7 @@ protocol.handle("daybreak", async request => {
   } catch {
     return new Response(null, { status: 404 });
   }
-});
-session.defaultSession.webRequest.onBeforeRequest((request, callback) => {
-  callback({ cancel: !/^(daybreak:|blob:|data:|about:blank$)/.test(request.url) });
-});
-session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => {
-  callback(permission === "clipboard-sanitized-write" && contents.getURL().startsWith("daybreak://calculator/"));
-});
-
-const shortcutFile = path.join(app.getPath("userData"), "shortcuts.json");
-try {
-  const stored = JSON.parse(await readFile(shortcutFile, "utf8"));
-  shortcuts = Array.isArray(stored) ? stored.filter(item => typeof item?.path === "string" &&
-    typeof item?.title === "string" && typeof item?.id === "string" && path.isAbsolute(item.path) &&
-    item.path.toLowerCase().endsWith(".app")) : [];
-} catch {}
+}
 
 function openWindow(id, title, entry, width, height, launcher = false) {
   const current = windows.get(id);
@@ -80,7 +66,7 @@ function openWindow(id, title, entry, width, height, launcher = false) {
   }
   const url = `daybreak://${id}/${entry}`;
   const window = new BrowserWindow({
-    title, width, height, minWidth: launcher ? 620 : 350, minHeight: 450, show: false,
+    title, width, height, minWidth: launcher ? 620 : 350, minHeight: 450, show: launcher,
     backgroundColor: "#15141e",
     webPreferences: { sandbox: true, contextIsolation: true,
       ...(launcher ? { preload: path.join(resources, "preload.cjs") } : {}) }
@@ -88,7 +74,7 @@ function openWindow(id, title, entry, width, height, launcher = false) {
   windows.set(id, window);
   window.webContents.on("will-navigate", (event, target) => { if (target !== url) event.preventDefault(); });
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  window.once("ready-to-show", () => window.show());
+  if (!launcher) window.once("ready-to-show", () => window.show());
   window.on("closed", () => windows.delete(id));
   window.loadURL(url).catch(error => dialog.showErrorBox(title, error.message));
   return window;
@@ -164,12 +150,36 @@ ipcMain.handle("daybreak:add", fromLauncher(async () => {
 }));
 ipcMain.handle("daybreak:remove", fromLauncher(id => saveShortcuts(shortcuts.filter(item => item.id !== id))));
 
-Menu.setApplicationMenu(Menu.buildFromTemplate([
-  { role: "appMenu" },
-  { role: "editMenu" },
-  { label: "Tools", submenu: [{ label: "Scientific Calculator", accelerator: "CommandOrControl+Shift+C", click: showCalculator }] },
-  { role: "windowMenu" }
-]));
-app.on("activate", showLauncher);
-app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
-showLauncher();
+async function start() {
+  protocol.handle("daybreak", serveOfflineFiles);
+  session.defaultSession.webRequest.onBeforeRequest((request, callback) => {
+    callback({ cancel: !/^(daybreak:|blob:|data:|about:blank$)/.test(request.url) });
+  });
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => {
+    callback(permission === "clipboard-sanitized-write" && contents.getURL().startsWith("daybreak://calculator/"));
+  });
+
+  try {
+    const stored = JSON.parse(await readFile(shortcutFile, "utf8"));
+    shortcuts = Array.isArray(stored) ? stored.filter(item => typeof item?.path === "string" &&
+      typeof item?.title === "string" && typeof item?.id === "string" && path.isAbsolute(item.path) &&
+      item.path.toLowerCase().endsWith(".app")) : [];
+  } catch {}
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { role: "appMenu" },
+    { role: "editMenu" },
+    { label: "Tools", submenu: [{ label: "Scientific Calculator", accelerator: "CommandOrControl+Shift+C", click: showCalculator }] },
+    { role: "windowMenu" }
+  ]));
+  app.on("activate", showLauncher);
+  app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
+  showLauncher();
+}
+
+// Electron waits for this module to finish evaluating before it signals readiness.
+app.whenReady().then(start).catch(error => {
+  console.error(error);
+  dialog.showErrorBox("Could not start Daybreak", error.message);
+  app.exit(1);
+});
