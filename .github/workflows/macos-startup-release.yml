@@ -2,6 +2,8 @@ name: Build and test Daybreak 0.10.1 for macOS
 on:
   push:
     branches: [macos-startup-release]
+env:
+  SOURCE_SHA: 0a79ead1e88fd517e28ece9365e142f1aef6e054
 permissions:
   contents: read
 jobs:
@@ -11,7 +13,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-15
+            runner: macos-26
             digest: 356721d0cd43dca05a8bab2e43bb8483c5eddfdd0c80f106917f97ee9ce6eb7b
           - arch: x64
             runner: macos-15-intel
@@ -23,6 +25,8 @@ jobs:
       BASE_DIGEST: ${{ matrix.digest }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -50,7 +54,7 @@ jobs:
           app="$RUNNER_TEMP/smoke/Daybreak.app"
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
           codesign --verify --deep --strict "$app"
-          node checks/macos-startup.mjs "$app/Contents/MacOS/$executable"
+          node checks/macos-startup.mjs "$app/Contents/MacOS/$executable" --disable-gpu
       - uses: actions/upload-artifact@v4
         with:
           name: daybreak-${{ matrix.arch }}
@@ -79,4 +83,4 @@ jobs:
 
           [Windows downloads and third-party source](https://github.com/randint000/daybreak-launcher/releases/tag/v0.10.0)
           NOTES
-          gh release create v0.10.1-macos release/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Daybreak 0.10.1 for macOS' --notes-file release-notes.md --prerelease --latest=false
+          gh release create v0.10.1-macos release/*.zip --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --title 'Daybreak 0.10.1 for macOS' --notes-file release-notes.md --prerelease --latest=false
