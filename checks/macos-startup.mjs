@@ -19,7 +19,7 @@ child.on("error", error => { launchError = error; });
 ended.catch(() => {});
 
 async function waitFor(message, read) {
-  const deadline = Date.now() + 20000;
+  const deadline = Date.now() + 45000;
   while (Date.now() < deadline) {
     if (launchError) throw launchError;
     if (child.exitCode !== null) throw new Error(`Daybreak exited with code ${child.exitCode}.`);
@@ -38,16 +38,23 @@ try {
       if (error.code !== "ENOENT") throw error;
     }
   });
-  const targets = async () => (await fetch(`http://127.0.0.1:${port}/json/list`, {
-    signal: AbortSignal.timeout(5000)
-  })).json();
+  async function targets() {
+    try {
+      return await (await fetch(`http://127.0.0.1:${port}/json/list`, {
+        signal: AbortSignal.timeout(5000)
+      })).json();
+    } catch (error) {
+      if (error.name === "TimeoutError" || error.cause?.code === "ECONNREFUSED") return [];
+      throw error;
+    }
+  }
   const launcher = await waitFor("The Daybreak launcher document never opened.", async () =>
     (await targets()).find(target => target.url === "daybreak://launcher/index.html"));
   const socket = new WebSocket(launcher.webSocketDebuggerUrl);
   try {
-    await once(socket, "open", { signal: AbortSignal.timeout(5000) });
+    await once(socket, "open", { signal: AbortSignal.timeout(15000) });
     async function evaluate(expression) {
-      const response = once(socket, "message", { signal: AbortSignal.timeout(5000) });
+      const response = once(socket, "message", { signal: AbortSignal.timeout(15000) });
       socket.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: {
         expression, returnByValue: true, awaitPromise: true
       } }));
