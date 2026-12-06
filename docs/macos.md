@@ -1,10 +1,10 @@
 # Daybreak for macOS
 
-Extract the ZIP for your processor and open **Daybreak.app**. The arm64 build is for Apple Silicon and the x64 build is for Intel. The bundled games and calculator run without an internet connection or a separate Java install.
+Use Daybreak 0.10.1 or newer on macOS 13 or later. The arm64 ZIP is for Apple Silicon and the x64 ZIP is for Intel. Extract the ZIP in Finder and move **Daybreak.app** into Applications. Replace the 0.10.0 app if its icon bounced in the Dock without opening a window. The bundled games and calculator run offline with the included runtimes.
 
 - **Library** includes Chess with Stockfish 18, Checkers, Mini Golf, and Blackjack. Use **+ Add application** to add a macOS `.app` you already have.
 - **Tools** opens the scientific calculator in its own window. **SHIFT** selects the function printed above a key. **S↔D** switches between exact fractions and decimals. **DEG/RAD** changes angle units.
-- This is an ad-hoc-signed preview. macOS can restrict downloaded software without an Apple Developer ID signature and notarization. See [Apple’s distribution notes](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+- This preview uses ad hoc signing. If macOS cannot verify the developer, you can approve the GitHub download in **System Settings → Privacy & Security → Open Anyway** after trying to open it. [Apple’s guide to opening apps](https://support.apple.com/en-us/102445)
 - Super Video Golf and the Friends LAN chat and in-game overlay are currently available in the Windows edition.
 
 ## Build from source

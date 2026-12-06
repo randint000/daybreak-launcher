@@ -11,7 +11,7 @@ if (!executable) throw new Error("Pass the Electron executable followed by any a
 
 const profile = await mkdtemp(path.join(os.tmpdir(), "daybreak-startup-"));
 const child = spawn(executable, [...args, `--user-data-dir=${profile}`, "--remote-debugging-port=0"], {
-  stdio: ["ignore", "inherit", "inherit"], windowsHide: true
+  stdio: ["ignore", "inherit", "inherit"], windowsHide: true, detached: process.platform !== "win32"
 });
 const ended = once(child, "exit");
 let launchError;
@@ -75,7 +75,15 @@ try {
     socket.close();
   }
 } finally {
-  if (child.pid && child.exitCode === null) child.kill();
+  // Electron's helper processes inherit the test runner's output handles on macOS.
+  if (child.pid) {
+    try {
+      if (process.platform === "win32") child.kill();
+      else process.kill(-child.pid, "SIGKILL");
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+    }
+  }
   await Promise.race([ended.catch(() => {}), delay(3000)]);
   await rm(profile, { recursive: true, force: true, maxRetries: 3 });
 }
